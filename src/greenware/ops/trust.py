@@ -257,7 +257,7 @@ def require_assets(programs: list[Path], trust: bool, what: str) -> None:
     beside = f" and {len(others) - 5} more" if len(others) > 5 else ""
     raise GreenwareError(
         "UNTRUSTED_PROGRAM",
-        f"Greenware cannot verify local builds of {len(names)} scene programs. {what} would run them as "
+        f"The scene places {len(names)} programs without verified local build records. {what} would run them as "
         f"ordinary Python with your rights: {', '.join(names[:NAMED])}{more}"
         + (f". Their folders hold other code too: {', '.join(others[:5])}{beside}" if others else ""),
         f"read every one of the {len(names)} first, each as source(program={names[0]!r}) reads its first (on the command "
