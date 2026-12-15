@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pipit · Greenware</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./viewer.css">
+<script type="importmap">
+{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 44 34" width="44" height="34">
+      <path d="M1 7h22l6 6H8zm8 9h22l6 6H16zm9 9h22l-6 6H24zM28 3h8l7 7H32z"/>
+    </svg>
+    <strong>Pipit</strong>
+    <span>Electric mail truck</span>
+  </div>
+  <div class="toggle" id="finish" role="group" aria-label="Surface">
+    <button data-choice="enamel" aria-pressed="true">Enamel</button>
+    <button data-choice="clay" aria-pressed="false">Clay</button>
+  </div>
+</header>
+<main>
+  <section id="view" aria-label="Truck preview">
+    <canvas aria-label="Drag to turn the truck. Use the wheel to zoom." tabindex="0"></canvas>
+    <div class="corner" id="info"><b id="fleet">Pipit</b> <span id="stats"></span></div>
+    <button id="fit" title="Reset view and zoom" aria-label="Fit view">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 4H4v5m0 6v5h5m6 0h5v-5m0-6V4h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <p id="status" role="status">Opening the delivery…</p>
+    <div class="bottom">
+      <nav id="angles" aria-label="Camera"></nav>
+      <span class="tip">Drag to orbit · Scroll to zoom · C for clay</span>
+    </div>
+  </section>
+  <aside>
+    <section>
+      <h2>Delivery</h2>
+      <div id="build" class="options" role="group" aria-label="Delivery">
+        <button data-choice="first" aria-pressed="true"><i></i><span>Original</span><small>–</small></button>
+        <button data-choice="revised" aria-pressed="false"><i></i><span>Revised</span><small>–</small></button>
+      </div>
+      <dl>
+        <div><dt>Wheelbase</dt><dd id="wheelbase">–</dd></div>
+        <div><dt>Load bed</dt><dd id="area">–</dd></div>
+      </dl>
+    </section>
+    <section>
+      <div class="line"><h2>Pose</h2><button id="reset">Reset pose</button></div>
+      <div id="controls">
+        <label>Steering <output for="steer"></output>
+          <input type="range" id="steer" min="-28" max="28" value="0"></label>
+        <label>Wheel roll <output for="roll"></output>
+          <input type="range" id="roll" min="-180" max="180" value="0"></label>
+        <label>Tailgate <output for="gate"></output>
+          <input type="range" id="gate" min="0" max="90" value="0"></label>
+      </div>
+    </section>
+    <section>
+      <h2>Distance</h2>
+      <div class="toggle" role="group" id="detail" aria-label="Draw level">
+        <button data-choice="0" aria-pressed="true">Near</button>
+        <button data-choice="1" aria-pressed="false">Middle</button>
+        <button data-choice="2" aria-pressed="false">Far</button>
+      </div>
+      <p>Compare all three levels at the same scale.</p>
+    </section>
+  </aside>
+</main>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>

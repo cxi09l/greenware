@@ -1,0 +1,58 @@
+<!doctype html>
+<title>Ridge Lake</title>
+<script type="importmap">
+{"imports":{"three":"/modules/three/build/three.module.js","three/addons/":"/modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+import * as T from "three";
+import { loadBundle, sceneEnvironment } from "/importer/index.js";
+
+try {
+  const scene = new T.Scene();
+  const originalFog = new T.Fog(0x673697, 4, 8);
+  const purple = new T.Color(0x663399);
+  scene.background = purple;
+  scene.fog = originalFog;
+  const model = await loadBundle(new URL("/bundle/", location), "ridge_lake.scene.gw.json");
+  scene.add(model);
+  const light = sceneEnvironment(model);
+  const untouched = scene.background === purple && scene.fog === originalFog && scene.children.length === 1 &&
+    light.lights.parent === null;
+  scene.add(light.lights);
+  scene.background = light.background;
+  scene.fog = light.fog;
+  const renderer = new T.WebGLRenderer({antialias:true});
+  renderer.setSize(960, 540);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.toneMapping = T.NeutralToneMapping;
+  model.traverse(m => { if (m.isMesh) m.receiveShadow = m.castShadow = true; });
+  const sun = light.sun;
+  sun.position.multiplyScalar(45);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left:-23, right:23, top:23, bottom:-23, near:1, far:90});
+  sun.shadow.normalBias = .018;
+  sun.shadow.camera.updateProjectionMatrix();
+  const camera = new T.PerspectiveCamera(39, 960 / 540, .08, 150);
+  const pictures = {};
+  function shoot(name, eye, at) {
+    camera.position.set(...eye);
+    camera.lookAt(...at);
+    renderer.render(scene, camera);
+    pictures[name] = renderer.domElement.toDataURL();
+  }
+  const low = [[-7.5, 2.4, 10.8], [2.55, 2.85, -3.65]];
+  shoot("lake", ...low);
+  scene.fog = null;
+  shoot("dry", ...low);
+  scene.fog = light.fog;
+  shoot("hill", [12, 12, 15], [-.8, 2, -.5]);
+  window.result = {pictures, untouched, placements:model.children.length, energy:sun.intensity / Math.PI,
+    toward:sun.position.clone().normalize().toArray(), density:scene.fog.density,
+    mist:scene.fog.color.toArray(), sky:scene.background.toArray()};
+  renderer.dispose();
+} catch (error) {
+  window.result = {error:String(error)};
+}
+</script>

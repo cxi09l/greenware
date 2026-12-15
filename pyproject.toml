@@ -1,0 +1,101 @@
+[project]
+name = "greenware"
+version = "0.1.0"
+description = "Build revisable 3D game assets and scenes from Python, inspect the results, and export glTF bundles."
+readme = { file = "PYPI.md", content-type = "text/markdown" }
+requires-python = ">=3.11"
+license = "Apache-2.0 AND GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE", "LICENSING.md", "CC0-1.0.txt", "GPL-3.0.txt"]
+authors = [{ name = "Instrukt Labs" }]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+keywords = ["3d", "gltf", "game-assets", "procedural-modeling", "mcp"]
+dependencies = [
+    "numpy>=2.4",
+    "shapely>=2.2",
+    "pillow>=12",
+    "manifold3d>=3.5",
+    "wgpu>=0.33,<0.34",
+    "pydantic>=2.14",
+    "fastmcp>=4.2,<5",
+    "cyclopts>=5.5,<6",
+    "cryptography>=46",
+]
+
+[project.urls]
+Source = "https://github.com/instruktlabs/greenware"
+Documentation = "https://github.com/instruktlabs/greenware/blob/main/docs/README.md"
+Issues = "https://github.com/instruktlabs/greenware/issues"
+Contributing = "https://github.com/instruktlabs/greenware/blob/main/CONTRIBUTING.md"
+
+[project.optional-dependencies]
+runner = ["scipy>=1.17", "trimesh>=4.10"]
+solids = ["cadquery-ocp-novtk==8.0.1.1.0"]
+three = ["playwright>=1.65"]
+skin = [
+    "libigl>=2.6",
+]
+unwrap = [
+    "xatlas>=0.0.11",
+]
+
+[project.scripts]
+greenware = "greenware.ops.cli:main"
+
+[dependency-groups]
+compare = [
+    "pydantic-ai-slim[mcp]==2.77.0",
+]
+dev = [
+    "cadquery-ocp-novtk==8.0.1.1.0",
+    "pytest>=9.2",
+    "pytest-xdist>=3.8.0",
+    "playwright>=1.65",
+    "libigl>=2.6",
+    "xatlas>=0.0.11",
+]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.13"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-m \"not engine\""
+markers = [
+    "engine: runs an engine headless (selected by the check script's -Engines)",
+    "unreal: Unreal Engine 5.9",
+    "unity: Unity 6000.3",
+    "godot: Godot 4.7",
+    "blender: Blender 5.2",
+    "three: three.js in Chrome",
+    "roblox: Roblox Studio in a disposable local place on Windows",
+]
+
+[tool.uv.build-backend]
+source-exclude = [
+    "src/greenware/_native_core*.pyd",
+    "src/greenware/_native_core*.so",
+    "src/greenware/unreal_probe/GreenwareSkinProbe/Binaries/**",
+    "src/greenware/unreal_probe/GreenwareSkinProbe/Intermediate/**",
+    "src/greenware/unreal_probe/GreenwareSkinProbe/Saved/**",
+    "src/greenware/unreal_probe/GreenwareSkinProbe/DerivedDataCache/**",
+]
+
+[tool.maturin]
+manifest-path = "rust/Cargo.toml"
+python-source = "src"
+module-name = "greenware._native_core"
+# Source archives lack Git metadata, so maturin cannot rely on .gitignore for local bytecode.
+exclude = [
+    "**/*.pyc",
+    "**/GreenwareSkinProbe/Binaries/**",
+    "**/GreenwareSkinProbe/Intermediate/**",
+    "**/GreenwareSkinProbe/Saved/**",
+    "**/GreenwareSkinProbe/DerivedDataCache/**",
+]

@@ -1,0 +1,36 @@
+# Using Greenware and its examples
+
+## Software
+
+Greenware’s core software, including the Python example programs, is available under the [Apache License, Version 2.0](LICENSE). Keep the [notice](NOTICE) with redistributions as applicable. You can build commercial games with Greenware. The code license does not set the license for the original art you create.
+
+## Blender add-on
+
+The optional [Blender add-on](importers/greenware-blender/README.md) is distributed under the [GNU General Public License, version 3 or later](https://www.gnu.org/licenses/gpl-3.0.html). Its ZIP contains the Python source and the [license text](GPL-3.0.txt). Greenware distributions that include both components list `Apache-2.0 AND GPL-3.0-or-later`. Each component retains its own terms. Install it through Blender only if you want to work with Greenware deliveries there. Creating an asset, rendering its preview and exporting its GLB require neither Blender nor the add-on.
+
+## Showcase art
+
+We dedicate our rights in the following original 3D assets, including their original geometry, material maps and optimized GLB versions, under [CC0 1.0 Universal](CC0-1.0.txt).
+
+| Asset | What the dedication covers |
+| --- | --- |
+| Aurelian | The six-arch and three-arch versions of the ship |
+| Meridian Anchorage | The orbital berth and its original structures |
+| Gallery of Tides | The observatory, sculptures, clock and original decoration |
+| The Pump Vault | The underground environment, walkways and machinery |
+
+You can copy, modify, combine, sell or redistribute this art without credit. If you want to credit the project, “Made with Greenware by Instrukt Labs” is welcome.
+
+**Exclusions.** Bane and other third-party characters, supplied references, brand marks including the Sprout logo, and the presentation films and audio are outside this dedication. Bane is fan art of a third-party character and is also outside the Apache License. It is not affiliated with or endorsed by the character’s owner, and the rights in the character belong to its owner. The character is separate from the Pump Vault environment. A screenshot or movie containing the character does not become CC0 through the environment. We cannot grant permissions over another party’s rights. See the [CC0 summary](https://creativecommons.org/publicdomain/zero/1.0/).
+
+## Bundled components
+
+Third-party components keep their own terms. Check the files that accompany the corresponding distribution.
+
+- The engine resource archive includes Three.js with its MIT text in `node_modules/three/LICENSE` and the [Mapbox Earcut notice](importers/greenware-three/THIRD_PARTY_NOTICES.txt).
+- The meshoptimizer archive carries its MIT license in `package/LICENSE.md`. This also covers the packaged decoder.
+- The [native notice index](src/greenware/notices/native.md) links the Rust and dependency inventory to the archived texts. The native extension is optional.
+- The site lists font and viewer credits in `/identity/notices.txt`. Engine applications and their SDKs have their own terms.
+- The separate Blender add-on uses Blender's Python API. Consult the [Blender license FAQ](https://www.blender.org/support/faq/) before distributing that add-on. The downloadable models can be used independently of the add-on.
+
+The current checkout is a private release candidate. Review the notices in the actual package and engine exports before distribution.

@@ -1,0 +1,150 @@
+{
+  "asset": "device_reeds",
+  "source": "143cc5712f31aa42444b71403da088e2911085dea079312ee41cc9d7ba5de770",
+  "fingerprint": "de629ee55910229eb1ded9db050f775c880e25ad0d58c44266da18b410296000",
+  "bundle_generation": "38168501071b1e73649f02264d45a934e669b0c65de14646f711621c3671cc2f",
+  "bundle_files": {
+    "device_reeds.gw.json": "1aadd573c28387a5b8fd1c4ca64907e2cb0ccaf9f9a56b97bf2358654295150a",
+    "device_reeds.1.glb": "3ae3cb4dd00f3e1c7d48c0293aeccbd6303be96d00e5a712994ba20091d6187d",
+    "device_reeds.2.glb": "4d5d58f4c7893e2cf4eda96abaab0810c957b96dd02ac2ffd9271c47620e6f7c",
+    "device_reeds.3.glb": "88f3e62b0b0376d3babb02dc463b0d8a6b2fe4555d1a4d5f61f255e7d7debfbb",
+    "device_reeds.glb": "d3a39226749b019964a147411c25c2abc7a589461887ef222691867e591b0ba7"
+  },
+  "adapter": {
+    "name": "NVIDIA GeForce GTX 1660 Ti with Max-Q Design",
+    "type": "DiscreteGPU",
+    "backend": "Vulkan"
+  },
+  "routes": [
+    "sdk",
+    "cli",
+    "mcp"
+  ],
+  "mcp_image_bytes_match": true,
+  "tiles": [
+    {
+      "kind": "side",
+      "side": "front",
+      "level": 0,
+      "width_m": 0.7362489581108093
+    },
+    {
+      "kind": "side",
+      "side": "right",
+      "level": 0,
+      "width_m": 0.7362489581108093
+    },
+    {
+      "kind": "side",
+      "side": "back",
+      "level": 0,
+      "width_m": 0.7362489581108093
+    },
+    {
+      "kind": "side",
+      "side": "left",
+      "level": 0,
+      "width_m": 0.7362489581108093
+    },
+    {
+      "kind": "side",
+      "side": "top",
+      "level": 0,
+      "width_m": 0.5108944416046142
+    },
+    {
+      "kind": "side",
+      "side": "bottom",
+      "level": 0,
+      "width_m": 0.5108944416046142
+    },
+    {
+      "kind": "distance",
+      "level": 1,
+      "metres": 21.82384017536786
+    },
+    {
+      "kind": "distance",
+      "level": 2,
+      "metres": 30.863274776005216
+    },
+    {
+      "kind": "distance",
+      "level": 3,
+      "metres": 43.64768035073572
+    },
+    {
+      "kind": "scale",
+      "figure_m": 1.75
+    },
+    {
+      "kind": "value",
+      "value": "phase",
+      "range": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "kind": "value",
+      "value": "dry",
+      "range": [
+        0.0,
+        0.8999999761581421
+      ]
+    },
+    {
+      "kind": "value",
+      "value": "kind",
+      "range": [
+        0.0,
+        2.0
+      ]
+    },
+    {
+      "kind": "value",
+      "value": "part",
+      "range": [
+        0.0,
+        27.0
+      ]
+    },
+    {
+      "kind": "value",
+      "value": "gloss",
+      "range": [
+        0.0,
+        0.6000000238418579
+      ]
+    },
+    {
+      "kind": "value",
+      "value": "mass",
+      "range": [
+        0.0,
+        1003.0
+      ]
+    },
+    {
+      "kind": "wind",
+      "turns": 0.0
+    },
+    {
+      "kind": "wind",
+      "turns": 0.25
+    },
+    {
+      "kind": "wind",
+      "turns": 0.5
+    },
+    {
+      "kind": "wind",
+      "turns": 0.75
+    }
+  ],
+  "pictures": {
+    "sheet.png": "f7b0ca379f2654d7a3e282751f6571382078fde18859868b8b00b215c26abd2f",
+    "values.png": "96add70887899848e4e1a962b6ba092773a6f357a2873bf1501cb130c3cb882c",
+    "wind.png": "5e2b1de29628375357117aa71b04f27c97ee283323c7b84364260b4f6be06a52"
+  }
+}

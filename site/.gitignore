@@ -1,0 +1,14 @@
+node_modules/
+build/
+.vite/
+.local/
+.wrangler/
+.cloudflare/
+.cf/
+.env*
+.dev.vars*
+/public/models/
+/public/stills/
+/public/identity/
+/public/film/
+/.stage/

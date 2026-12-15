@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- M2-01's three.js page: ?bundle=<url>&sidecar=<name>&at=<s>,<s> imports with greenware-three, reads back each
+     skinned vertex at rest with its influences as three.js holds them (skinIndex and skinWeight, by bone name),
+     and draws the asset at rest and at each moment of its test clip. The result lands in window.__greenware:
+     {rest, influences, posed: [{at, position}], pictures: {rest, "<s>": data URL}, renderer} or {error}. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>M2-01 three.js pose</title>
+<link rel="icon" href="data:,">
+<script type="importmap">
+{"imports": {"three": "/repo/node_modules/three/build/three.module.js",
+             "three/addons/": "/repo/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body style="margin:0;background:#596069">
+<canvas id="c" width="512" height="512"></canvas>
+<script type="module">
+import * as THREE from "three";
+import { loadBundle } from "/repo/importers/greenware-three/index.js";
+
+const q = new URLSearchParams(location.search);
+const bundleUrl = new URL(q.get("bundle"), location.href);
+const moments = (q.get("at") || "").split(",").filter(Boolean).map(Number);
+
+async function main() {
+  const root = await loadBundle(bundleUrl, q.get("sidecar"), {});
+  const level = root.children.find((c) => c.userData.greenwareLevel === 0);
+  const meshes = [];
+  level.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+  const v = new THREE.Vector3();
+  const vertices = () => {
+    root.updateMatrixWorld(true);
+    const out = [];
+    for (const m of meshes) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+        out.push([v.x, v.y, v.z]);
+      }
+    }
+    return out;
+  };
+  const influences = [];
+  for (const m of meshes) {
+    const idx = m.geometry.attributes.skinIndex, w = m.geometry.attributes.skinWeight;
+    for (let i = 0; i < idx.count; i++) {
+      const row = {};
+      for (let k = 0; k < 4; k++) {
+        const weight = w.getComponent(i, k);
+        if (weight > 0) {
+          const name = m.skeleton.bones[idx.getComponent(i, k)].name;
+          row[name] = (row[name] || 0) + weight;
+        }
+      }
+      influences.push(row);
+    }
+  }
+  const canvas = document.getElementById("c");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(512, 512, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x596069);
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root, true);
+  const centre = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(0.05, box.getSize(new THREE.Vector3()).length() / 2);
+  // from the left side, a little in front and above, so the left knee's bend shows in profile (glTF: +X is left)
+  const dir = new THREE.Vector3(1.0, 0.35, 0.45).normalize();
+  const cam = new THREE.PerspectiveCamera(39.6, 1, 0.01, 1000);
+  cam.position.copy(centre).addScaledVector(dir, radius * 3.0);
+  cam.lookAt(centre);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(1.0, 1.0, 0.7);
+  scene.add(sun, new THREE.AmbientLight(0x8a8f99, 1.0));
+  const shot = () => { renderer.render(scene, cam); return canvas.toDataURL("image/png"); };
+  const rest = vertices();
+  const pictures = { rest: shot() };
+  const sk = root.userData.greenware.skeleton;
+  const clip = THREE.AnimationClip.findByName(root.animations, sk.clip.name);
+  const mixer = new THREE.AnimationMixer(root);
+  mixer.clipAction(clip).play();
+  const posed = [];
+  for (const at of moments) {
+    mixer.setTime(at);
+    posed.push({ at, position: vertices() });
+    pictures[String(at)] = shot();
+  }
+  const gl = renderer.getContext();
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  return { rest, influences, posed, pictures, three: `r${THREE.REVISION}`,
+           renderer: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown" };
+}
+
+main().then((r) => { window.__greenware = r; }, (e) => { window.__greenware = { error: String(e && e.stack || e) }; });
+</script>
+</body>
+</html>

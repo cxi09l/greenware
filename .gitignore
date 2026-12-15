@@ -1,0 +1,14 @@
+dist/
+__pycache__/
+.venv/
+engines.local.json
+node_modules/
+out/
+.pytest_cache/
+/scratch/
+/rust/target/
+/src/greenware/_native_core*.pyd
+/src/greenware/_native_core*.so
+/.env
+/.local/
+/projects/

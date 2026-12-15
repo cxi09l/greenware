@@ -1,0 +1,67 @@
+# Greenware guides
+
+Build [the trail bench](../README.md#build-a-bench) first. It has a short program, two
+attachment points and three distance levels. Change the width, compare the silhouette,
+then take the model through one real importer. The [example library](example-library.md) ships in both the checkout
+and local wheels. Use a finished scene for visual direction, a focused example to
+learn an operation, or one component to study its role in a larger scene.
+
+## Choose the next task
+
+| I want to… | Start here | Check before moving on |
+| --- | --- | --- |
+| Give an agent a brief | [Author a model](authoring.md) | Open the PNGs and compare one measured dimension to the brief. |
+| See the shape before painting | [Clay views](authoring.md#inspect-the-shape-in-clay) | Check front, profile, plan and both corners. Replay the same cameras with materials. |
+| Find a loose part | [Pipit truck](../examples/pipit/README.md) | Check which surfaces touch and how a wheelbase change affects the cargo point. |
+| Connect an agent or move a project | [Workspaces](workspaces.md) | Confirm the active root and targets. Keep local edits when upgrading. |
+| Inspect a received model | [Program trust](program-trust.md) | Use `first_look` on the asset. Decide separately whether to run its code. |
+| Save a version or remix it | [Collections](collections.md) | Record the reviewed generation. Keep its credit through the next edit. |
+| Deliver without shipping Python | [Game copies](collections.md) and [engine checks](engines.md) | Give the importer the runtime folder. Retain the author bundle for future revisions. |
+| Update an object already in a game | [Rehearse an update](engines.md#rehearse-an-update) | Try a bad revision and a good one. Reopen the saved scene after both. |
+
+## Explore the gallery
+
+Start with the [observatory](../examples/gallery/README.md), the
+[ship](../examples/aurelian/README.md) and [anchorage](../examples/berth/README.md),
+or the [pump vault](../examples/pumpvault/README.md). Each workshop includes its source
+and suggested edits. The figure shown in the vault is fan art of a third-party character.
+It is not affiliated with or endorsed by its owner and is not covered by CC0 or Apache 2.0.
+Only the vault environment is part of the showcase art. The [site guide](../site/README.md) covers the interactive viewer,
+which uses [optimized GLBs](runtime-optimization.md). A viewer download omits the
+editable program. Keep the source bundle for revisions.
+
+## Practice a technique
+
+- **Characters and moving props.** [Aurora Pass](../examples/aurora_pass/README.md)
+  combines a skinned porter, a wheeled trolley and a shelter with a painted mural.
+  Inspect the [behaviours](behaviours.md) the engine must reproduce. Use the
+  [surveyor](../examples/surveyor/README.md) for [rigging and animation](rigging.md).
+  Check the pose again after [reducing the surface](retopology.md).
+- **Manufactured pieces.** [Exact edges](../examples/solid_edges/README.md) covers fillets
+  and chamfers. For an organic closed mesh, try the [rock study](fairing.md).
+- **Materials.** Use [shared dimensions, palettes and textures](family-textures.md) for a
+  kit of matching parts. Try the [lantern](glow.md) to inspect a self-lit surface.
+- **Landscapes and vegetation.** Build [Ridge Lake](../examples/ridge_lake/README.md),
+  [place objects on slopes](terrain.md) and decide which environment settings to apply
+  in the game. [Frostwater](../examples/frostwater/README.md) has a water-level change
+  to check against the bridge and reeds.
+
+## Choose a destination
+
+The [engine guide](engines.md) covers local setup, supported scene types and what the
+readback proves. Each integration has different rules for project-owned work.
+
+| Destination | First handoff |
+| --- | --- |
+| [three.js](../importers/greenware-three/README.md) | Load a bundle by URL or from game-owned bytes. Check the decoder before choosing a compressed delivery. |
+| [Godot](../importers/greenware-godot/README.md) | Use the add-on or scripts. Give scene placements stable keys if they need to survive revisions. |
+| [Roblox Studio](../importers/greenware-roblox/README.md) | Use a local place. Test the restore helper after reopening an editable model. |
+| [Blender](../importers/greenware-blender/README.md) | Keep a copy of the saved file. Inspect weights and project edits before applying a transfer. |
+| [Unity](../importers/greenware-unity/README.md) | Start with one bundle, a placed instance and a project material. |
+| [Unreal](../importers/greenware-unreal/README.md) | Check a saved map and remember which placements share a native mesh. |
+| [s&box](sbox.md) | Write static ModelDoc sources into a scratch project's Assets folder. [Verify the compiled result](sbox-editor.md). |
+
+## Maintain the tool
+
+Set up a checkout on Windows, macOS or Linux with the [installation guide](installation.md#work-from-a-clone),
+then follow [CONTRIBUTING](../CONTRIBUTING.md) for focused checks. See the [operation reference](spec.md) for available commands, the [native wheel guide](native-wheel.md) for the optional compiled extension and [agent client comparisons](harnesses.md) to diagnose a missing tool, reply or image.

@@ -1,0 +1,10 @@
+{
+  "name": "Greenware.Editor",
+  "rootNamespace": "Greenware",
+  "references": ["glTFast", "Greenware.Runtime"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

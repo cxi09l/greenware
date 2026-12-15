@@ -1,0 +1,131 @@
+{
+  "skipped": [
+    "project material bindings and PBR shading",
+    "collision",
+    "named vertex values (part)"
+  ],
+  "parts": [
+    {
+      "color": [
+        0.7647058963775635,
+        0.7607843279838562,
+        0.7333333492279053
+      ],
+      "opacity": 1,
+      "max_normal_error": 0,
+      "vertices": 24,
+      "max_position_error_m": 0,
+      "max_uv0_error": 0,
+      "max_studs": [
+        0.7142857313156128,
+        0.3571428656578064,
+        0.535714328289032
+      ],
+      "two_sided": false,
+      "material": "stone",
+      "min_studs": [
+        -0.7142857313156128,
+        0,
+        -0.535714328289032
+      ],
+      "triangles": 12
+    },
+    {
+      "color": [
+        0.6980392336845398,
+        0.48235294222831726,
+        0.42352941632270813
+      ],
+      "opacity": 1,
+      "max_normal_error": 0,
+      "vertices": 24,
+      "max_position_error_m": 1.5017125321037383e-08,
+      "max_uv0_error": 0,
+      "max_studs": [
+        0.1071428507566452,
+        0.2857142686843872,
+        0.9642857313156128
+      ],
+      "two_sided": false,
+      "material": "roof",
+      "min_studs": [
+        -0.1071428507566452,
+        0.0714285671710968,
+        0.5357142686843872
+      ],
+      "triangles": 12
+    },
+    {
+      "color": [
+        0.5058823823928833,
+        0.6627451181411743,
+        0.3803921639919281
+      ],
+      "opacity": 1,
+      "max_normal_error": 0,
+      "vertices": 24,
+      "max_position_error_m": 2.63417798684884e-09,
+      "max_uv0_error": 0,
+      "max_studs": [
+        1,
+        0.25,
+        -0.1071428582072258
+      ],
+      "two_sided": false,
+      "material": "leaf",
+      "min_studs": [
+        0.7142857313156128,
+        0.1071428582072258,
+        -0.25
+      ],
+      "triangles": 12
+    },
+    {
+      "color": [
+        0.6627451181411743,
+        0.6705882549285889,
+        0.686274528503418
+      ],
+      "opacity": 1,
+      "max_normal_error": 0,
+      "vertices": 24,
+      "max_position_error_m": 2.2351741790771484e-08,
+      "max_uv0_error": 0,
+      "max_studs": [
+        -0.4464285671710968,
+        1.4285714626312256,
+        -0.267857164144516
+      ],
+      "two_sided": false,
+      "material": "metal",
+      "min_studs": [
+        -0.5535714030265808,
+        0.3571428060531616,
+        -0.375
+      ],
+      "triangles": 12
+    }
+  ],
+  "asset": "frame",
+  "size_studs": [
+    1.7142857313156128,
+    1.4285714626312256,
+    1.5
+  ],
+  "max_studs": [
+    1,
+    1.4285714626312256,
+    0.9642857313156128
+  ],
+  "min_studs": [
+    -0.7142857313156128,
+    0,
+    -0.535714328289032
+  ],
+  "glb_sha256": "c679c5ccf23895da50a9e7f74e1f64409af3e026c7feea3d5e0040d9e3c42ed4",
+  "engine_version": "0.748.0.7481526",
+  "bundle_generation": "1560da316e9634fe7e18622b9eada082edeaa95fcaba1e115de76b92ff53909b",
+  "level": 0,
+  "schema": "greenware-roblox-receipt-1",
+  "mesh_parts": 4
+}

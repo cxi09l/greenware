@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Placed joint controls</title>
+<script type="importmap">
+{"imports":{"three":"/modules/build/three.module.js","three/addons/":"/modules/examples/jsm/"}}
+</script>
+<script type="module">
+import * as T from "three";
+import * as reader from "/reader/index.js";
+
+const phase = location.search.slice(1);
+const load = (revision, previous) =>
+  reader.loadBundle(new URL("/game/" + revision + "/", location.href), "dock.gw.json", { previous });
+function require(ok, what) {
+  if (!ok) throw new Error(what);
+}
+const position = node => node.getWorldPosition(new T.Vector3()).toArray();
+
+async function protect(asset) {
+  const [near, far] = asset.children.filter(o => o.userData.greenwareLevel !== undefined)
+    .map(level => level.getObjectByName("extend"));
+  const rail = far.parent;
+  const state = () => JSON.stringify([position(near), position(far), asset.userData.greenwarePose]);
+  const reject = async (action, what) => {
+    const before = state();
+    let error;
+    try { await action(); } catch (e) { error = e; }
+    require(error && /joint|pose|level/i.test(error.message), what);
+    require(state() === before && asset.parent, "refused but changed the original " + what);
+  };
+  const revise = () => load("later", asset);
+  const pose = () => reader.setJoint(asset, "extend", .07);
+  await reject(() => load("limited", asset), "narrower hinge silently lost the pose");
+  const home = far.position.clone();
+  far.position.x += .02;
+  await reject(revise, "lost a manual transform");
+  far.position.copy(home);
+  const poses = asset.userData.greenwarePose;
+  delete asset.userData.greenwarePose;
+  await reject(revise, "lost the pose dictionary");
+  asset.userData.greenwarePose = poses;
+  rail.parent.add(far);
+  await reject(pose, "moved a detached joint");
+  await reject(revise, "lost a detached joint");
+  rail.add(far);
+  const copy = far.clone();
+  rail.add(copy);
+  await reject(pose, "moved an ambiguous joint");
+  rail.remove(copy);
+  const rest = far.userData.greenwareJointRest;
+  far.userData.greenwareJointRest = [NaN, ...rest.slice(1)];
+  await reject(pose, "accepted an invalid rest transform");
+  far.userData.greenwareJointRest = rest;
+  const guest = await load("start");
+  const privatePaint = new T.MeshBasicMaterial({color: 0xff00ff});
+  guest.traverse(o => { if (o.isMesh) o.material = privatePaint; });
+  rail.add(guest);
+  reader.setJoint(asset, "extend", .15);
+  const next = await revise();
+  require(guest.parent === rail && !guest.userData.greenwarePose?.extend, "changed a separate placement");
+  next.traverse(o => require(o.material !== privatePaint, "copied a separate placement's paint"));
+  rail.remove(guest);
+  return next;
+}
+
+async function run() {
+  const holder = phase === "place" ? new T.Group() :
+    await new T.ObjectLoader().loadAsync("placed.json");
+  if (phase === "place") {
+    holder.position.set(1, .25, .8);
+    holder.rotation.y = Math.PI/2;
+    const own = new T.Group();
+    own.name = "route";
+    own.userData.tag = 42;
+    holder.add(own, await load("start"));
+  }
+  let asset = holder.children.find(o => o.userData.greenware);
+  const move = (key, value) => require(reader.setJoint(asset, key, value) === 2, "two levels");
+  if (phase === "place") {
+    move("swing", 90);
+    move("extend", .15);
+    move("extend", .15);
+    move("swing", 90);
+  } else if (phase === "revised") {
+    const next = await protect(asset);
+    holder.add(next);
+    holder.remove(asset);
+    asset = next;
+  }
+  const tip = asset.getObjectByName("socket_tip");
+  const blocker = asset.getObjectByProperty("name", "truck");
+  const before = position(tip);
+  if (phase === "revised") {
+    move("swing", 0);
+    move("extend", 0);
+    const home = position(tip);
+    require(home.every((v, i) => Math.abs(v-[1.52, .75, .7][i]) < 1e-5), "reset relative to new rest");
+    move("swing", 90);
+    move("extend", .15);
+  }
+  let refused = 0;
+  for (const [name, value] of [["missing", 0], ["swing", NaN], ["extend", .16]]) {
+    try { reader.setJoint(asset, name, value); } catch { refused++; }
+  }
+  const levels = asset.children.filter(n => n.userData.greenwareLevel !== undefined);
+  const cars = levels.map(level => position(level.getObjectByName("extend")));
+  // A missing far node may not leave the visible one half-updated.
+  const far = levels[1].getObjectByName("extend");
+  const rail = far.parent;
+  rail.remove(far);
+  try { reader.setJoint(asset, "extend", .07); } catch { refused++; }
+  rail.add(far);
+  require(position(tip).every((v,i) => Math.abs(v-before[i]) < 1e-5), "partial pose");
+  require(blocker.userData.greenwareCollision && refused === 4, "expected collision and explicit refusals");
+  holder.updateMatrixWorld(true);
+  return { tip: before, blocker: position(blocker), cars, tag: holder.getObjectByName("route").userData.tag,
+           refused, saved: JSON.stringify(holder.toJSON()) };
+}
+run().then(r => window.__greenware = r, e => window.__greenware = {error: String(e.stack || e)});
+</script>
+</html>

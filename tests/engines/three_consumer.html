@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!-- A consumer's page for the three.js install check (H3-PACKAGING). It sits in a project outside the checkout that
+     installed three.js and the packed greenware-three, and maps their bare names to that project's node_modules,
+     as a page without a bundler does. It loads ?bundle=<url>&sidecar=<name> with greenware-three's loadBundle and
+     reports the object it made: its type, and each level's name, hand-over distance and triangles. -->
+<html>
+<head>
+<meta charset="utf-8">
+<script type="importmap">
+{"imports": {"three": "./node_modules/three/build/three.module.js",
+             "three/addons/": "./node_modules/three/examples/jsm/",
+             "greenware-three": "./node_modules/greenware-three/index.js"}}
+</script>
+</head>
+<body>
+<script type="module">
+try {
+  const { IMPORTER, loadBundle } = await import("greenware-three");
+  const q = new URLSearchParams(location.search);
+  const root = await loadBundle(new URL(q.get("bundle"), location.href).href, q.get("sidecar"));
+  window.__greenware = {
+    importer: IMPORTER, type: root.type, name: root.name,
+    levels: root.children.map((level, i) => {
+      let triangles = 0;
+      level.traverse((o) => {
+        if (o.isMesh) triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+      });
+      return { name: level.name, triangles, distance: root.isLOD ? root.levels[i].distance : null };
+    }),
+  };
+} catch (e) {
+  window.__greenware = { error: String((e && e.stack) || e) };
+}
+</script>
+</body>
+</html>

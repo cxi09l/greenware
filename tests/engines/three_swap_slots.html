@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- M1-51 in three.js. ?bundle=<url>&sidecar=<name>&phase=place: load the skier with greenware-three, place it,
+     hide jacket_b, set the test clip's combined pose with an AnimationMixer, record each skinned mesh, draw the
+     picture, and save the placed object in three.js's own JSON scene format (Object3D.toJSON).
+     &phase=reopen&saved=<url>: a fresh page reads that JSON back with ObjectLoader and records the same.
+     The result lands in window.__greenware: {result, picture (data URL), saved (JSON text)} or {error}. -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<script type="importmap">
+{"imports": {"three": "/repo/node_modules/three/build/three.module.js",
+             "three/addons/": "/repo/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body style="margin:0;background:#596069">
+<canvas id="c" width="512" height="512"></canvas>
+<script type="module">
+import * as THREE from "three";
+import { loadBundle } from "/repo/importers/greenware-three/index.js";
+
+const q = new URLSearchParams(location.search);
+const PLACE = [0.75, 0.0, 0.25];  // glTF's frame, Y up: the placed copy stands here
+
+function skinned(root) {
+  const out = [];
+  root.traverse((o) => { if (o.isSkinnedMesh) out.push(o); });
+  return out;
+}
+
+function slotOf(o) {
+  let s = null;
+  o.traverseAncestors((a) => { if (a.userData.greenwareSwapSlot) s = a.userData.greenwareSwapSlot.name; });
+  return o.userData.greenwareSwapSlot?.name ?? s;
+}
+
+function visible(o) {
+  let v = o.visible;
+  o.traverseAncestors((a) => { v = v && a.visible; });
+  return v;
+}
+
+function record(root, at) {
+  const clip = THREE.AnimationClip.findByName(root.animations, "test");
+  const mixer = new THREE.AnimationMixer(root);
+  mixer.clipAction(clip).play();
+  mixer.setTime(at);
+  root.updateMatrixWorld(true);
+  const back = root.matrixWorld.clone().invert();
+  const v = new THREE.Vector3();
+  const objects = skinned(root).map((m) => {
+    const p = m.geometry.attributes.position;
+    const rest = [], posed = [];
+    for (let i = 0; i < p.count; i++) {
+      rest.push([p.getX(i), p.getY(i), p.getZ(i)]);
+      m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).applyMatrix4(back);
+      posed.push([v.x, v.y, v.z]);
+    }
+    return { object: m.name, slot: slotOf(m), mesh: m.geometry.name, visible: visible(m),
+             skeleton: m.skeleton.bones[0].uuid, joints: m.skeleton.bones.map((b) => b.name), rest, posed };
+  });
+  objects.sort((a, b) => (a.slot ?? "").localeCompare(b.slot ?? "") || a.object.localeCompare(b.object));
+  return { at, placed: [root.position.x, root.position.y, root.position.z], objects };
+}
+
+function picture(root) {
+  const canvas = document.getElementById("c");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(512, 512, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x596069);
+  scene.add(root);
+  const box = new THREE.Box3();
+  for (const m of skinned(root)) if (visible(m)) box.expandByObject(m, true);
+  const centre = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(0.05, box.getSize(new THREE.Vector3()).length() / 2);
+  const cam = new THREE.PerspectiveCamera(39.6, 1, 0.01, 1000);
+  cam.position.copy(centre).addScaledVector(new THREE.Vector3(-0.55, 0.45, 1.0).normalize(), radius * 3.0);
+  cam.lookAt(centre);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(-0.6, 1.0, 0.7);
+  scene.add(sun, new THREE.AmbientLight(0x8a8f99, 1.0));
+  renderer.render(scene, cam);
+  return canvas.toDataURL("image/png");
+}
+
+async function revised(previous) {
+  const choose = (o, slot) => skinned(o).filter((m) => slotOf(m) === slot);
+  const red = new THREE.MeshStandardMaterial({color: 0xb12410});
+  const blue = new THREE.MeshStandardMaterial({color: 0x2255d3});
+  const reload = () => loadBundle(new URL("/new/", location.href), "skier.gw.json", {previous});
+  for (const m of choose(previous, "jacket_a")) m.material = red;
+  const first = await reload();
+  if (choose(first, "jacket_b").some((m) => m.material === red)) throw new Error("A override spread to B");
+  for (const m of choose(previous, "jacket_b")) m.material = blue;
+  const next = await reload();
+  for (const [name, expected] of [["jacket_a", red], ["jacket_b", blue]]) {
+    const found = choose(next, name);
+    if (!found.length || !found.every((m) => m.material === expected && visible(m) === (name === "jacket_a"))) {
+      throw new Error("lost material or visibility on " + name);
+    }
+  }
+  return next.userData.greenware.fingerprint;
+}
+
+async function main() {
+  const at = Number(q.get("at"));
+  let root;
+  if (q.get("phase") === "place") {
+    root = await loadBundle(new URL(q.get("bundle"), location.href), q.get("sidecar"));
+    root.position.set(...PLACE);
+    root.getObjectByName("jacket_b").visible = false;
+    root.getObjectByName("jacket_a").visible = true;
+  } else {
+    const json = await (await fetch(q.get("saved"))).json();
+    root = new THREE.ObjectLoader().parse(json);
+  }
+  const result = record(root, at);
+  const pic = picture(root);
+  const saved = q.get("phase") === "place" ? JSON.stringify(root.toJSON()) : undefined;
+  if (q.get("phase") === "reopen") result.revision = await revised(root);
+  return { result, picture: pic, saved };
+}
+
+main().then((r) => { window.__greenware = r; }, (e) => { window.__greenware = { error: String(e && e.stack || e) }; });
+</script>
+</body>
+</html>

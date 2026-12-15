@@ -1,0 +1,747 @@
+{
+  "schema": 1,
+  "workshops": {
+    "aurelian": [
+      "README.md",
+      "aurelian.gw.py",
+      "city.py",
+      "corona.py",
+      "enamel.py",
+      "hull.py",
+      "shipyard.py",
+      "signals.py",
+      "transoms.py"
+    ],
+    "aurora_pass": [
+      "README.md",
+      "beacon.gw.py",
+      "flower_box.gw.py",
+      "larch.gw.py",
+      "moraine.gw.py",
+      "pass_sign.gw.py",
+      "passgrade.py",
+      "passwork.py",
+      "platform.gw.py",
+      "porter.gw.py",
+      "postbox.gw.py",
+      "shelter.gw.py",
+      "snowbanks.gw.py",
+      "summit.scene.gw.py",
+      "trolley.gw.py",
+      "valise.gw.py"
+    ],
+    "berth": [
+      "README.md",
+      "berth.scene.gw.py",
+      "channel.py",
+      "contact.py",
+      "crossing.gw.py",
+      "inspection.py",
+      "pilot.gw.py",
+      "port.gw.py",
+      "pressworks.py",
+      "relay.gw.py",
+      "saddle.gw.py",
+      "shipcoat.py",
+      "spine.gw.py",
+      "terminal.py",
+      "viaduct.gw.py"
+    ],
+    "frostwater": [
+      "README.md",
+      "bridge.gw.py",
+      "cirque.gw.py",
+      "lagoon.scene.gw.py",
+      "lakebed.gw.py",
+      "pioneer.gw.py",
+      "reed.gw.py",
+      "survey.py",
+      "tamarack.gw.py"
+    ],
+    "gallery": [
+      "README.md",
+      "arcade.gw.py",
+      "armillary.gw.py",
+      "atelier.py",
+      "audit.py",
+      "basin.gw.py",
+      "bays.py",
+      "belvedere.gw.py",
+      "buttress.gw.py",
+      "canvases.gw.py",
+      "chart.py",
+      "dais.gw.py",
+      "dial.py",
+      "entrance.gw.py",
+      "glazes.py",
+      "griffin.gw.py",
+      "landing.gw.py",
+      "lion.gw.py",
+      "mooring.gw.py",
+      "navigation.py",
+      "oils.py",
+      "order.gw.py",
+      "pavilion.gw.py",
+      "portico.gw.py",
+      "rail.gw.py",
+      "rib.gw.py",
+      "statuary.py",
+      "survey.py",
+      "tides.py",
+      "tides.scene.gw.py",
+      "twinports.py",
+      "vault.gw.py"
+    ],
+    "mark": [
+      "README.md",
+      "emblem.gw.py"
+    ],
+    "pipit": [
+      "README.md",
+      "pipit.gw.py"
+    ],
+    "pumpvault": [
+      "README.md",
+      "audit.py",
+      "bridge.gw.py",
+      "bulkhead.gw.py",
+      "causeway.gw.py",
+      "crown.gw.py",
+      "finishes.py",
+      "gallery.gw.py",
+      "header.gw.py",
+      "lantern.gw.py",
+      "machinery.py",
+      "masonry.py",
+      "navigation.py",
+      "outlet.gw.py",
+      "pump.gw.py",
+      "pumpvault.scene.gw.py",
+      "rib.gw.py",
+      "survey.py",
+      "vault.gw.py",
+      "workshop.py"
+    ],
+    "ridge_lake": [
+      "README.md",
+      "ground.gw.py",
+      "refuge.gw.py",
+      "ridge_lake.scene.gw.py",
+      "spruce.gw.py",
+      "valley.py"
+    ],
+    "solid_edges": [
+      "README.md",
+      "station.gw.py",
+      "worklight.gw.py"
+    ],
+    "surveyor": [
+      "README.md",
+      "balance.py",
+      "cut.py",
+      "expression.py",
+      "fieldwear.py",
+      "surveyor.gw.py",
+      "verify.py"
+    ],
+    "trailstop": [
+      "README.md",
+      "bench.gw.py"
+    ]
+  },
+  "examples": [
+    {
+      "id": "example:gallery/tides",
+      "title": "Gallery of Tides",
+      "entry": "gallery/tides.scene.gw.py",
+      "tags": ["scene", "showcase", "architecture", "palace", "hall", "maritime", "lighting", "sculptures", "clock", "observatory"],
+      "description": "A vaulted waterfront gallery with paintings, sculpture and an astronomical clock.",
+      "edit": "Set exhibits to lions or none. Edit survey.py for a new arrangement of bays.",
+      "note": "The host supplies the sky and sea. Run gallery/navigation.py to inspect the camera route and walking clearances."
+    },
+    {
+      "id": "example:aurelian",
+      "title": "Aurelian",
+      "entry": "aurelian/aurelian.gw.py",
+      "tags": ["asset", "showcase", "vehicle", "spaceship", "spacecraft", "science-fiction", "capital-ship", "city"],
+      "description": "An open-frame starship with a populated skyline and illuminated stern.",
+      "edit": "Change arches from six to three. Compare the spacing and the feet on each side of the hull.",
+      "note": "Use example:berth for the dock. The viewer adds the atmosphere, engine effects and flight controls."
+    },
+    {
+      "id": "example:berth",
+      "title": "Meridian Anchorage",
+      "entry": "berth/berth.scene.gw.py",
+      "tags": ["scene", "showcase", "space", "architecture", "station", "orbital", "dock", "gates"],
+      "description": "An orbital dry dock with six navigation gates and outer stations.",
+      "edit": "Edit channel.py and run inspection.py to recheck the departure corridor.",
+      "note": "The berth is a separate environment. Copy example:aurelian for the ship. The viewer adds the planet and flight controls."
+    },
+    {
+      "id": "example:pumpvault",
+      "title": "The Pump Vault",
+      "entry": "pumpvault/pumpvault.scene.gw.py",
+      "tags": ["scene", "showcase", "architecture", "industrial", "sewer", "underground", "machinery", "brick", "pipes", "water"],
+      "description": "A vaulted pumping station over tidal channels, with galleries, bridges and machinery.",
+      "edit": "Edit survey.py to vary placement and run navigation.py for walkways and light positions.",
+      "note": "The program builds the environment. The character, moving water and stage lighting are separate."
+    },
+    {
+      "id": "example:trailstop/bench",
+      "title": "Trail stop bench",
+      "entry": "trailstop/bench.gw.py",
+      "tags": ["asset", "technique", "starter", "furniture", "wood", "seating", "contacts", "far-levels"],
+      "description": "A cedar bench with four boards and two painted supports.",
+      "edit": "Try width 1.8 and check both seat sockets and the contact report.",
+      "note": "A short first build for dimensions, material roles and attachment checks."
+    },
+    {
+      "id": "example:solid_edges/worklight",
+      "title": "Portable work light",
+      "entry": "solid_edges/worklight.gw.py",
+      "tags": ["asset", "technique", "lamp", "solids", "boolean", "holes", "hinge", "fillet", "chamfer"],
+      "description": "A workshop lamp with a tilting head, axle holes and a grip.",
+      "edit": "Change width or radius and check the clearance between the yoke and lamp.",
+      "note": "Study the fillets and the hinge clearances. The shape is deliberately simple. Use Greenware's solids extra for exact fillets and chamfers.",
+      "requires": [
+        "solids"
+      ]
+    },
+    {
+      "id": "example:solid_edges/station",
+      "title": "Visitor station",
+      "entry": "solid_edges/station.gw.py",
+      "tags": ["asset", "technique", "architecture", "shelter", "solids", "boolean", "edges", "building", "fillet"],
+      "description": "A visitor shelter with rounded window trim, a hinged door and an interior bench.",
+      "edit": "Set sill_radius to 0.012 and inspect the top edges of the sills and headers.",
+      "note": "Compare a fillet on the horizontal trim with a bevel on the uprights. Use Greenware's solids extra for exact fillets and chamfers.",
+      "requires": [
+        "solids"
+      ]
+    },
+    {
+      "id": "example:ridge_lake",
+      "title": "Ridge Lake",
+      "entry": "ridge_lake/ridge_lake.scene.gw.py",
+      "tags": ["scene", "technique", "starter", "landscape", "terrain", "forest", "water", "environment", "placement"],
+      "description": "A lake shore with a graded shelter pad, path and seeded spruce grove.",
+      "edit": "Try trees 22 and mist 72. Check how the path meets the porch.",
+      "note": "Use the height field to place a path, building and trees on the same slope."
+    },
+    {
+      "id": "example:pipit",
+      "title": "Pipit mail truck",
+      "entry": "pipit/pipit.gw.py",
+      "tags": ["asset", "technique", "vehicle", "car", "wheels", "steer", "paint", "atlas", "motion", "far-levels"],
+      "description": "An electric delivery truck with steering pivots, rolling wheels and a folding tailgate.",
+      "edit": "Set wheelbase to 2.22 and fleet to 49. Recheck the gate and wheel clearance.",
+      "note": "The truck demonstrates editable wheelbase, wheel clearance and steering. Use the checkout for the optional browser demo. The editable truck is self-contained."
+    },
+    {
+      "id": "example:surveyor",
+      "title": "Walking surveyor",
+      "entry": "surveyor/surveyor.gw.py",
+      "tags": ["asset", "technique", "character", "human", "rig", "animation", "walk", "skinning", "clothing", "badge"],
+      "description": "A field worker with a removable vest, swinging badge and two named actions.",
+      "edit": "Change height or stride, then check the Walk and Signal clips with verify.py.",
+      "note": "A small rig for learning how to swap clothing and preserve a walk cycle."
+    },
+    {
+      "id": "example:aurora_pass/summit",
+      "title": "Aurora Pass",
+      "entry": "aurora_pass/summit.scene.gw.py",
+      "tags": ["scene", "technique", "winter", "station", "railway", "character", "terrain", "snow", "transport"],
+      "description": "A mountain station with a porter, luggage trolley and snowbound platform.",
+      "edit": "Change trolley_yaw, then inspect the luggage sockets and platform clearance.",
+      "note": "Use this scene to practice placement, attachments and changing shared palettes. Use Greenware's skin and solids extras. Put Node.js on PATH to run the included optimizer.",
+      "requires": [
+        "skin",
+        "solids",
+        "node"
+      ]
+    },
+    {
+      "id": "example:frostwater/lagoon",
+      "title": "Frostwater",
+      "entry": "frostwater/lagoon.scene.gw.py",
+      "tags": ["scene", "technique", "landscape", "terrain", "water", "bridge", "vegetation", "forest"],
+      "description": "A dawn lake, footbridge and planted shoreline on one survey.",
+      "edit": "Set water_level to 0.12 and compare the bridge landings and reed roots.",
+      "note": "Study seasonal planting, clearances and aligned shorelines."
+    },
+    {
+      "id": "example:mark",
+      "title": "Cast emblem",
+      "entry": "mark/emblem.gw.py",
+      "tags": ["asset", "technique", "starter", "icon", "logo", "metal", "polygon", "mesh"],
+      "description": "A green cast badge built from extruded curves and rounded rims.",
+      "edit": "Change depth or design and compare the silhouette at icon size.",
+      "note": "Reduce a cast silhouette to a small, legible icon."
+    },
+    {
+      "id": "example:ridge_lake/ground",
+      "title": "Hillside and lake",
+      "entry": "ridge_lake/ground.gw.py",
+      "tags": ["asset", "component", "terrain", "landscape", "height-field", "path", "water"],
+      "description": "A sloping height field with a foundation, path and clipped lake.",
+      "edit": "Edit the footpath in valley.py and rebuild the scene to compare the grade."
+    },
+    {
+      "id": "example:ridge_lake/refuge",
+      "title": "Trail refuge",
+      "entry": "ridge_lake/refuge.gw.py",
+      "tags": ["asset", "component", "architecture", "shelter", "timber", "building"],
+      "description": "A timber shelter with a covered entrance and its origin at the foundation.",
+      "edit": "Move a porch post and check the path against the front edge."
+    },
+    {
+      "id": "example:ridge_lake/spruce",
+      "title": "Young spruce",
+      "entry": "ridge_lake/spruce.gw.py",
+      "tags": ["asset", "component", "starter", "tree", "vegetation", "evergreen", "conifer"],
+      "description": "Five uneven branch whorls above an exposed trunk.",
+      "edit": "Vary the crown spacing and inspect the silhouette from above."
+    },
+    {
+      "id": "example:aurora_pass/porter",
+      "title": "Milo the porter",
+      "entry": "aurora_pass/porter.gw.py",
+      "tags": ["asset", "component", "character", "human", "rig", "skinning", "skeleton", "clothing", "far-levels"],
+      "description": "A railway porter with a coat, scarf, cap and hand luggage.",
+      "edit": "Change the scarf colour and inspect the arms and bag handle during the joint test.",
+      "note": "Use Greenware's skin extra for smooth weights. Put Node.js on PATH to run the included optimizer.",
+      "requires": [
+        "skin",
+        "node"
+      ]
+    },
+    {
+      "id": "example:aurora_pass/trolley",
+      "title": "Luggage trolley",
+      "entry": "aurora_pass/trolley.gw.py",
+      "tags": ["asset", "component", "vehicle", "mechanical", "cart", "solids", "casters", "motion"],
+      "description": "A painted platform trolley with caster pivots and side rails.",
+      "edit": "Vary width or grip_height and check the luggage mounts and steering.",
+      "note": "Use Greenware's solids extra for exact fillets and chamfers.",
+      "requires": [
+        "solids"
+      ]
+    },
+    {
+      "id": "example:aurora_pass/shelter",
+      "title": "Painted platform shelter",
+      "entry": "aurora_pass/shelter.gw.py",
+      "tags": ["asset", "component", "architecture", "mosaic", "textures", "clock", "railway"],
+      "description": "A snow shelter with an enamel clock and a hand-laid glass mosaic.",
+      "edit": "Try the sunrise palette to change the mural, timber and metalwork in one edit."
+    },
+    {
+      "id": "example:aurora_pass/valise",
+      "title": "Overnight valise",
+      "entry": "aurora_pass/valise.gw.py",
+      "tags": ["asset", "component", "prop", "luggage", "bag", "socket", "travel"],
+      "description": "A twin-belt case fitted to a trolley socket.",
+      "edit": "Change shell colour and keep the base level at the mounting point."
+    },
+    {
+      "id": "example:aurora_pass/platform",
+      "title": "Platform three",
+      "entry": "aurora_pass/platform.gw.py",
+      "tags": ["asset", "component", "architecture", "railway", "paving", "floor"],
+      "description": "A walkable platform with zero at the paving surface.",
+      "edit": "Rework the paving pattern without moving the walking plane."
+    },
+    {
+      "id": "example:aurora_pass/pass_sign",
+      "title": "Enamel station sign",
+      "entry": "aurora_pass/pass_sign.gw.py",
+      "tags": ["asset", "component", "prop", "signage", "decal", "text", "railway"],
+      "description": "A running-in board with hand-drawn letters on one decal.",
+      "edit": "Change the letter strokes and inspect the sign from the platform approach."
+    },
+    {
+      "id": "example:aurora_pass/beacon",
+      "title": "Platform lamps",
+      "entry": "aurora_pass/beacon.gw.py",
+      "tags": ["asset", "component", "prop", "light", "lantern", "copper"],
+      "description": "Fluted lamps under green copper caps.",
+      "edit": "Try different cap proportions and reuse the lamp at both ends of the station."
+    },
+    {
+      "id": "example:aurora_pass/postbox",
+      "title": "Alpine postbox",
+      "entry": "aurora_pass/postbox.gw.py",
+      "tags": ["asset", "component", "prop", "mail", "letter", "street", "furniture"],
+      "description": "A pillar box with a letter under its brass lip.",
+      "edit": "Alter the opening and check how much of the envelope remains visible."
+    },
+    {
+      "id": "example:aurora_pass/flower_box",
+      "title": "Winterberry trough",
+      "entry": "aurora_pass/flower_box.gw.py",
+      "tags": ["asset", "component", "vegetation", "planter", "snow", "street", "furniture"],
+      "description": "A zinc trough with winterberry branches in fresh snow.",
+      "edit": "Vary the planting rhythm and inspect the gaps between branches."
+    },
+    {
+      "id": "example:aurora_pass/larch",
+      "title": "Alpine larch",
+      "entry": "aurora_pass/larch.gw.py",
+      "tags": ["asset", "component", "tree", "vegetation", "conifer", "snow"],
+      "description": "A stepped alpine crown around a leaning trunk.",
+      "edit": "Change height while keeping the root on the hillside."
+    },
+    {
+      "id": "example:aurora_pass/moraine",
+      "title": "Railway cutting",
+      "entry": "aurora_pass/moraine.gw.py",
+      "tags": ["asset", "component", "terrain", "landscape", "height-field", "snow"],
+      "description": "Wind-deposited powder above a mountain railway.",
+      "edit": "Edit passgrade.py to move the bank and its planting surface together."
+    },
+    {
+      "id": "example:aurora_pass/snowbanks",
+      "title": "Shovelled snowbanks",
+      "entry": "aurora_pass/snowbanks.gw.py",
+      "tags": ["asset", "component", "terrain", "snow", "detail", "winter"],
+      "description": "Scalloped banks along the platform and snow resting on ledges.",
+      "edit": "Vary the scallop spacing and keep the walking route clear."
+    },
+    {
+      "id": "example:frostwater/bridge",
+      "title": "Cedar footbridge",
+      "entry": "frostwater/bridge.gw.py",
+      "tags": ["asset", "component", "architecture", "path", "bridge", "timber", "river"],
+      "description": "A copper-capped bridge with its tread surface as the placement datum.",
+      "edit": "Set span to 5.6 and inspect the posts and both approach ramps."
+    },
+    {
+      "id": "example:frostwater/tamarack",
+      "title": "Autumn tamarack",
+      "entry": "frostwater/tamarack.gw.py",
+      "tags": ["asset", "component", "tree", "vegetation", "forest", "season", "foliage"],
+      "description": "A wind-shaped conifer with green and copper seasons.",
+      "edit": "Try season late and use seed for an independent change to branching."
+    },
+    {
+      "id": "example:frostwater/pioneer",
+      "title": "Pioneer broadleaf",
+      "entry": "frostwater/pioneer.gw.py",
+      "tags": ["asset", "technique", "tree", "vegetation", "forest", "leaves", "far-levels"],
+      "description": "A standalone broadleaf study for judging crown coverage at far levels.",
+      "edit": "Set seed to 1902 and compare the gaps in the crown from four sides."
+    },
+    {
+      "id": "example:frostwater/reed",
+      "title": "Reed bed",
+      "entry": "frostwater/reed.gw.py",
+      "tags": ["asset", "component", "plant", "vegetation", "reeds", "wetland", "dragonfly"],
+      "description": "Cattails and sedges with a small scarlet dragonfly.",
+      "edit": "Disable dragonfly and compare the silhouette of the remaining seed heads."
+    },
+    {
+      "id": "example:frostwater/lakebed",
+      "title": "Stony shore",
+      "entry": "frostwater/lakebed.gw.py",
+      "tags": ["asset", "component", "water", "landscape", "terrain", "shoreline", "plant"],
+      "description": "A shallow shore with pebble trails, granite, rushes and fireweed.",
+      "edit": "Edit the water survey and inspect where the gravel meets the shallows."
+    },
+    {
+      "id": "example:frostwater/cirque",
+      "title": "Granite cirque",
+      "entry": "frostwater/cirque.gw.py",
+      "tags": ["asset", "component", "landscape", "mountain", "sky", "environment"],
+      "description": "Folded granite ridges below a dawn sky.",
+      "edit": "Vary the ridge profiles and inspect the horizon from the crossing."
+    },
+    {
+      "id": "example:gallery/lion",
+      "title": "Carrara lion",
+      "entry": "gallery/lion.gw.py",
+      "tags": ["asset", "component", "sculpture", "statue", "animal", "feline", "marble", "stone", "carving"],
+      "description": "A reclining marble lion with swept mane, carved eyes and planted paws.",
+      "edit": "Switch detail between runtime, mid and master. Edit the facial planes or mane locks."
+    },
+    {
+      "id": "example:gallery/griffin",
+      "title": "Bronze griffin",
+      "entry": "gallery/griffin.gw.py",
+      "tags": ["asset", "component", "sculpture", "statue", "animal", "bird", "wings", "feathers", "metal"],
+      "description": "A winged bronze guardian with overlapping flight feathers and a feline body.",
+      "edit": "Change detail or the wing contours and inspect the overlap from behind."
+    },
+    {
+      "id": "example:gallery/armillary",
+      "title": "Armillary tide clock",
+      "entry": "gallery/armillary.gw.py",
+      "tags": ["asset", "component", "sculpture", "astronomical", "clock", "instrument", "metal", "dial"],
+      "description": "An astronomical centerpiece with six concentric rings and a graduated dial.",
+      "edit": "Edit dial.py for the scale. Inspect the clearance between adjacent rings."
+    },
+    {
+      "id": "example:gallery/dais",
+      "title": "Ceremonial stair",
+      "entry": "gallery/dais.gw.py",
+      "tags": ["asset", "component", "architecture", "stairs", "stone", "marble", "pedestal"],
+      "description": "A marble stair and pavement with five sculpture mounts.",
+      "edit": "Re-space the mounts and compare them against EXHIBITS in tides.py."
+    },
+    {
+      "id": "example:gallery/arcade",
+      "title": "Arcaded aisle",
+      "entry": "gallery/arcade.gw.py",
+      "tags": ["asset", "component", "architecture", "hall", "columns", "arches"],
+      "description": "A deep side aisle with repeated stone bays.",
+      "edit": "Adjust the bay spacing and compare the openings from the main hall."
+    },
+    {
+      "id": "example:gallery/basin",
+      "title": "Maritime plinth",
+      "entry": "gallery/basin.gw.py",
+      "tags": ["asset", "component", "architecture", "waterfront", "quay", "stone"],
+      "description": "A low quay with a continuous circuit beside the water.",
+      "edit": "Change the quay edge and check the walking route in navigation.py."
+    },
+    {
+      "id": "example:gallery/belvedere",
+      "title": "Seaward belvedere",
+      "entry": "gallery/belvedere.gw.py",
+      "tags": ["asset", "component", "architecture", "window", "glass", "rose"],
+      "description": "A broad rose window over the north overlook.",
+      "edit": "Edit twinports.py and compare the north and south window frames."
+    },
+    {
+      "id": "example:gallery/buttress",
+      "title": "Exterior buttress",
+      "entry": "gallery/buttress.gw.py",
+      "tags": ["asset", "component", "architecture", "pilaster", "masonry"],
+      "description": "A supporting haunch with an opposing pilaster.",
+      "edit": "Adjust the stepped base and compare its alignment with the aisle."
+    },
+    {
+      "id": "example:gallery/canvases",
+      "title": "Framed seascapes",
+      "entry": "gallery/canvases.gw.py",
+      "tags": ["asset", "component", "art", "paintings", "texture", "frame", "gilding"],
+      "description": "Painted panels in recessed, mitred gilt frames.",
+      "edit": "Modify a painted layer in oils.py and inspect its scale in the frame."
+    },
+    {
+      "id": "example:gallery/entrance",
+      "title": "South oculus",
+      "entry": "gallery/entrance.gw.py",
+      "tags": ["asset", "component", "architecture", "entrance", "window"],
+      "description": "The entrance wall with a small circular opening above the portico.",
+      "edit": "Edit the openwork in twinports.py and inspect the threshold."
+    },
+    {
+      "id": "example:gallery/landing",
+      "title": "Teak settle",
+      "entry": "gallery/landing.gw.py",
+      "tags": ["asset", "component", "furniture", "seating", "lamp", "maritime"],
+      "description": "A curved teak seat with a warm opal lamp.",
+      "edit": "Change the seating curve and inspect the lamp attachment."
+    },
+    {
+      "id": "example:gallery/mooring",
+      "title": "Mooring heads",
+      "entry": "gallery/mooring.gw.py",
+      "tags": ["asset", "component", "prop", "waterfront", "bolts", "metal"],
+      "description": "Twin bronze heads mounted to a bolted stone shoe.",
+      "edit": "Change the head spacing and inspect the base hardware."
+    },
+    {
+      "id": "example:gallery/order",
+      "title": "Classical column",
+      "entry": "gallery/order.gw.py",
+      "tags": ["asset", "component", "architecture", "column", "sculpture", "fluting"],
+      "description": "A fluted column with water leaves below each volute.",
+      "edit": "Adjust the leaf spacing or depth of the flutes."
+    },
+    {
+      "id": "example:gallery/pavilion",
+      "title": "Corner pavilion",
+      "entry": "gallery/pavilion.gw.py",
+      "tags": ["asset", "component", "architecture", "dome", "copper", "roof"],
+      "description": "An open octagonal loggia and ribbed copper cap.",
+      "edit": "Vary the roof profile and compare it with the support spacing."
+    },
+    {
+      "id": "example:gallery/portico",
+      "title": "Southern portico",
+      "entry": "gallery/portico.gw.py",
+      "tags": ["asset", "component", "architecture", "entrance", "gable", "shell"],
+      "description": "A formal entrance with a gilded shell in the gable.",
+      "edit": "Edit the relief around the shell and inspect the pediment."
+    },
+    {
+      "id": "example:gallery/rail",
+      "title": "Stone balustrade",
+      "entry": "gallery/rail.gw.py",
+      "tags": ["asset", "component", "architecture", "railing", "stone"],
+      "description": "An open stone balustrade for a waterfront edge.",
+      "edit": "Change the spacing of the balusters while retaining both endpoints."
+    },
+    {
+      "id": "example:gallery/rib",
+      "title": "Gilt roof rib",
+      "entry": "gallery/rib.gw.py",
+      "tags": ["asset", "component", "architecture", "ceiling", "roof", "vault"],
+      "description": "A transverse gilt rib and matching weather cap.",
+      "edit": "Edit the profile and check its fit against the ceiling."
+    },
+    {
+      "id": "example:gallery/vault",
+      "title": "Copper vault",
+      "entry": "gallery/vault.gw.py",
+      "tags": ["asset", "component", "architecture", "ceiling", "roof"],
+      "description": "A continuous vaulted ceiling under a copper shell.",
+      "edit": "Change the vault finish in glazes.py and inspect it from the floor."
+    },
+    {
+      "id": "example:pumpvault/rib",
+      "title": "Catenary arch",
+      "entry": "pumpvault/rib.gw.py",
+      "tags": ["asset", "component", "architecture", "masonry", "industrial", "piers"],
+      "description": "A transverse stone rib with piers and iron plates.",
+      "edit": "Change the arch in masonry.py and inspect its spring line."
+    },
+    {
+      "id": "example:pumpvault/vault",
+      "title": "Brick soffit",
+      "entry": "pumpvault/vault.gw.py",
+      "tags": ["asset", "component", "architecture", "roof", "masonry", "brick"],
+      "description": "A closed brick roof bay over the pumping hall.",
+      "edit": "Compare its silhouette with the crown module before altering the bay rhythm."
+    },
+    {
+      "id": "example:pumpvault/crown",
+      "title": "Grated rooflight",
+      "entry": "pumpvault/crown.gw.py",
+      "tags": ["asset", "component", "architecture", "lighting", "grate", "roof"],
+      "description": "A vault bay opened to daylight through an overhead grate.",
+      "edit": "Vary the bars in masonry.py and compare the open area."
+    },
+    {
+      "id": "example:pumpvault/causeway",
+      "title": "Wet causeway",
+      "entry": "pumpvault/causeway.gw.py",
+      "tags": ["asset", "component", "architecture", "floor", "drain", "stone"],
+      "description": "A flagstone walking surface with drainage and supporting structure.",
+      "edit": "Edit the drains and keep the top surface at ground level."
+    },
+    {
+      "id": "example:pumpvault/gallery",
+      "title": "Pipe gallery",
+      "entry": "pumpvault/gallery.gw.py",
+      "tags": ["asset", "component", "architecture", "industrial", "pipes", "walkway"],
+      "description": "An outer service walk with pipe mains under a side arch.",
+      "edit": "Change the pipe spacing in masonry.py and inspect the walking clearance."
+    },
+    {
+      "id": "example:pumpvault/bridge",
+      "title": "Iron stair bridge",
+      "entry": "pumpvault/bridge.gw.py",
+      "tags": ["asset", "component", "architecture", "stairs", "walkway", "iron"],
+      "description": "Six treads under open iron rails link the two platform heights.",
+      "edit": "Check the tread heights against navigation.py after a profile edit."
+    },
+    {
+      "id": "example:pumpvault/pump",
+      "title": "Flywheel pump",
+      "entry": "pumpvault/pump.gw.py",
+      "tags": ["asset", "component", "machinery", "mechanical", "industrial", "iron"],
+      "description": "A pumping station with a large flywheel and protective rail.",
+      "edit": "Adjust the spoke count in machinery.py and inspect the rim."
+    },
+    {
+      "id": "example:pumpvault/outlet",
+      "title": "Water outlet",
+      "entry": "pumpvault/outlet.gw.py",
+      "tags": ["asset", "component", "machinery", "industrial", "spillway", "pipes"],
+      "description": "A spillway station above a tidal channel.",
+      "edit": "Keep the lip height in step with the falling-water survey."
+    },
+    {
+      "id": "example:pumpvault/header",
+      "title": "Overflow header",
+      "entry": "pumpvault/header.gw.py",
+      "tags": ["asset", "component", "industrial", "water", "reservoir"],
+      "description": "A slotted head tank for the broad end-bay overflows.",
+      "edit": "Edit the sill and compare the lower edge with the curtain origins."
+    },
+    {
+      "id": "example:pumpvault/lantern",
+      "title": "Caged lamp",
+      "entry": "pumpvault/lantern.gw.py",
+      "tags": ["asset", "component", "prop", "lighting", "glass", "lamp", "emissive"],
+      "description": "A warm caged lantern centred at its light origin.",
+      "edit": "Try a different cage spacing around the glass."
+    },
+    {
+      "id": "example:pumpvault/bulkhead",
+      "title": "Floodgate",
+      "entry": "pumpvault/bulkhead.gw.py",
+      "tags": ["asset", "component", "industrial", "tunnel", "door", "architecture"],
+      "description": "A terminal shutter between two barred tunnel mouths.",
+      "edit": "Re-space the locking dogs around the iron shutter."
+    },
+    {
+      "id": "example:berth/crossing",
+      "title": "Navigation ring",
+      "entry": "berth/crossing.gw.py",
+      "tags": ["asset", "component", "space", "gate", "navigation", "orbital"],
+      "description": "A large traversal gate with four illuminated shoes.",
+      "edit": "Check the inner clearance when changing the frame profile."
+    },
+    {
+      "id": "example:berth/pilot",
+      "title": "Solar channel marks",
+      "entry": "berth/pilot.gw.py",
+      "tags": ["asset", "component", "space", "navigation", "beacon"],
+      "description": "Paired channel marks with a suspended sensor.",
+      "edit": "Change the beacon housing and check the sensor attachment."
+    },
+    {
+      "id": "example:berth/port",
+      "title": "Meridian Station",
+      "entry": "berth/port.gw.py",
+      "tags": ["asset", "component", "space", "city", "station", "orbital"],
+      "description": "A service city arranged around a tapered mast.",
+      "edit": "Edit the bridges and run inspection.py to check station contacts."
+    },
+    {
+      "id": "example:berth/relay",
+      "title": "Tracking relay",
+      "entry": "berth/relay.gw.py",
+      "tags": ["asset", "component", "space", "satellite", "dish", "solar"],
+      "description": "Thermal collector wings and a long-range tracking dish.",
+      "edit": "Change the wing pattern and check the clear space around the dish."
+    },
+    {
+      "id": "example:berth/saddle",
+      "title": "Open cradle",
+      "entry": "berth/saddle.gw.py",
+      "tags": ["asset", "component", "space", "dock", "arch", "support"],
+      "description": "A dry dock cradle that clears the aft halo of a ship.",
+      "edit": "Adjust the arch and verify the launch corridor with inspection.py."
+    },
+    {
+      "id": "example:berth/spine",
+      "title": "Keel track",
+      "entry": "berth/spine.gw.py",
+      "tags": ["asset", "component", "space", "dock", "structure"],
+      "description": "A low track with two service ducts between the cradles.",
+      "edit": "Re-space the cradle stations in channel.py and compare the track ends."
+    },
+    {
+      "id": "example:berth/viaduct",
+      "title": "Dock viaduct",
+      "entry": "berth/viaduct.gw.py",
+      "tags": ["asset", "component", "space", "architecture", "cargo", "city"],
+      "description": "Habitation, cargo bays and an approach strip along the dock edge.",
+      "edit": "Change the rhythm of the bays and inspect the quay junctions."
+    }
+  ]
+}

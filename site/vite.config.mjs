@@ -1,0 +1,178 @@
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vite'
+import { gzipModel } from './scripts/transfer.mjs'
+import { variant, released } from './scripts/variant.mjs'
+import { enrichHomeHtml, generateStaticAssets } from './scripts/site-pages.mjs'
+
+const mode = { ...variant(), released: released() }
+const read = name => readFileSync(fileURLToPath(new URL(name, import.meta.url)))
+const filmPath = new URL('.local/film.json', import.meta.url)
+const film = mode.figure && existsSync(filmPath) ? JSON.parse(readFileSync(filmPath, 'utf8')) : null
+const footage = []
+function reviewed(reel, aspect) {
+  const { file, sha256, frames } = reel
+  if (!/^[a-f0-9]{64}$/.test(sha256) || file !== 'greenware-' + aspect + '-' + sha256.slice(0, 12) + '.mp4' ||
+      !Number.isSafeInteger(frames) || frames <= 0 || frames !== film.landscape.frames)
+    throw Error('Invalid staging record for ' + aspect + ' film')
+  const data = read('public/film/' + file)
+  if (createHash('sha256').update(data).digest('hex') !== sha256)
+    throw Error('Staged film changed ' + file)
+  footage.push(['film/' + file, data])
+  return file
+}
+const reel = film && {
+  landscape: reviewed(film.landscape, 'wide'),
+  portrait: reviewed(film.portrait, 'tall'),
+  seconds: film.landscape.frames / 24,
+}
+const models = ['tides', 'aurelian', 'sparse', 'dock', 'vault', ...(mode.figure ? ['figure'] : [])]
+const covers = [
+  'tides-800', 'tides-1600', 'tides-2304', 'aurelian-800', 'aurelian-1600',
+  ...(mode.figure ? ['bane-800', 'bane-1600'] : []),
+  'clock-960', 'pump-960', 'gate-960', 'port-960',
+]
+
+function collectEntryCss(bundle, entryChunk) {
+  const seen = new Set()
+  const css = []
+  function visit(chunk) {
+    if (!chunk || chunk.type !== 'chunk' || seen.has(chunk.fileName)) return
+    seen.add(chunk.fileName)
+    for (const dep of chunk.imports ?? []) visit(bundle[dep])
+    for (const sheet of chunk.viteMetadata?.importedCss ?? []) {
+      const href = '/' + sheet
+      if (!css.includes(href)) css.push(href)
+    }
+  }
+  visit(entryChunk)
+  return css
+}
+
+function buildHeaders(indexable) {
+  const globalHeaders = [
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '  X-Content-Type-Options: nosniff',
+    '  Permissions-Policy: microphone=(), camera=(), geolocation=()',
+    ...(indexable ? [] : ['  X-Robots-Tag: noindex, nofollow']),
+  ]
+  return [
+    '/models/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '/film/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '/stills/*',
+    '  Cache-Control: public, max-age=0, must-revalidate',
+    '/*',
+    ...globalHeaders,
+    '',
+  ].join('\n')
+}
+
+// Staging retains earlier builds for comparisons. Emit only the approved files.
+// No recipes, editable private programs, reference images or prior versions leave staging.
+export default defineConfig({
+  define: {
+    __RELEASED__: JSON.stringify(mode.released),
+    __FILM__: JSON.stringify(reel),
+    __FIGURE__: JSON.stringify(mode.figure),
+  },
+  server: { host: '127.0.0.1' },
+  preview: { host: '127.0.0.1' },
+  build: {
+    outDir: 'build',
+    copyPublicDir: false,
+    sourcemap: false,
+    assetsInlineLimit: 0,
+    rolldownOptions: {
+      input: {
+        index: 'index.html',
+        code: 'src/code.ts',
+      },
+    },
+  },
+  plugins: [
+    {
+      name: 'greenware-pages',
+      transformIndexHtml(html) {
+        return enrichHomeHtml(html, mode)
+      },
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const clean = (req.url || '/').split('?')[0]
+          const { files } = generateStaticAssets({
+            released: mode.released, indexable: mode.indexable,
+            figure: mode.figure,
+            cssFiles: ['/src/base.css', '/src/code.css'],
+            jsFile: '/src/code.ts',
+          })
+          if (!clean.endsWith('/') && files.has(clean.slice(1) + '/index.html')) {
+            res.statusCode = 301
+            res.setHeader('Location', clean + '/')
+            res.end()
+            return
+          }
+          const key = clean.endsWith('/') ? clean.slice(1) + 'index.html' : clean.slice(1)
+          if (!files.has(key)) return next()
+          const body = files.get(key)
+          const type = key.endsWith('.html') ? 'text/html; charset=utf-8'
+            : key.endsWith('.json') ? 'application/json; charset=utf-8'
+            : key.endsWith('.xml') ? 'application/xml; charset=utf-8'
+            : key.endsWith('.md') ? 'text/markdown; charset=utf-8'
+            : 'text/plain; charset=utf-8'
+          res.setHeader('Content-Type', type)
+          res.end(body)
+        })
+      },
+    },
+    {
+      name: 'greenware-delivery',
+      apply: 'build',
+      generateBundle(_, bundle) {
+        const emit = (fileName, source) => {
+          const size = typeof source === 'string' ? Buffer.byteLength(source) : source.length
+          if (!size || size >= 25 * 1024 * 1024) throw Error('Unexpected file size ' + fileName)
+          this.emitFile({ type: 'asset', fileName, source })
+        }
+
+        const codeChunk = Object.values(bundle).find(
+          item => item.type === 'chunk' && item.isEntry && item.name === 'code',
+        )
+        if (!codeChunk) throw Error('Missing built entry chunk for code gallery')
+        const codeCss = collectEntryCss(bundle, codeChunk)
+        if (!codeCss.length) throw Error('Missing built stylesheet for code gallery')
+
+        const { files: staticFiles } = generateStaticAssets({
+          released: mode.released, indexable: mode.indexable,
+          figure: mode.figure,
+          cssFiles: codeCss,
+          jsFile: '/' + codeChunk.fileName,
+        })
+        for (const [fileName, content] of staticFiles) emit(fileName, content)
+
+        for (const [path, data] of footage) emit(path, data)
+        for (const key of models) {
+          const desc = JSON.parse(read('src/data/' + key + '.model.json'))
+          const { file, bytes, sha256 } = desc
+          if (!/^[a-f0-9]{64}$/.test(sha256) || file !== key + '-' + sha256.slice(0, 12) + '.glb')
+            throw Error('Review the staged filename and hash for ' + key)
+          const data = read('public/models/' + file)
+          if (data.length !== bytes || createHash('sha256').update(data).digest('hex') !== sha256)
+            throw Error('Staged file changed ' + file)
+          emit('models/' + file, data)
+          emit('models/' + file + '.gz', gzipModel(data))
+        }
+        const allowed = [
+          'identity/sprout.webp', 'identity/sprout.svg', 'identity/notices.txt',
+          'stills/greenware-social.jpg',
+          ...covers.map(n => 'stills/' + n + '.webp'),
+        ]
+        for (const path of allowed) emit(path, read('public/' + path))
+        emit('_headers', buildHeaders(mode.indexable))
+      },
+    },
+  ],
+})

@@ -1,0 +1,17 @@
+{
+  "FileVersion": 3,
+  "Version": 2,
+  "VersionName": "2.0",
+  "FriendlyName": "Greenware Skin Probe",
+  "Description": "Read evaluated vertex positions from a placed skeletal mesh in the editor.",
+  "Category": "Editor",
+  "EnabledByDefault": true,
+  "CanContainContent": false,
+  "Modules": [
+    {
+      "Name": "GreenwareSkinProbe",
+      "Type": "Editor",
+      "LoadingPhase": "Default"
+    }
+  ]
+}

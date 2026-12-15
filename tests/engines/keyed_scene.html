@@ -1,0 +1,91 @@
+<!doctype html>
+<title>Saved courtyard</title>
+<script type="importmap">
+{"imports":{"three":"/modules/three/build/three.module.js","three/addons/":"/modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+import * as T from "three";
+import { loadBundle, updateScene } from "/importer/index.js";
+
+const side = "courtyard.scene.gw.json";
+const url = part => new URL("/" + part + "/", location);
+const seat = node => node.children.find(item => item.isMesh && !item.material.map);
+const pad = node => node.children.find(item => item.isMesh && item.material.map);
+const width = node => {
+  const g = seat(node).geometry;
+  g.computeBoundingBox();
+  return g.boundingBox.getSize(new T.Vector3()).x;
+};
+window.place = async () => {
+  const game = new T.Scene();
+  const map = await loadBundle(url("old"), side);
+  game.add(map);
+  map.position.set(8, .5, 1);
+  map.name = "Square";
+  const local = map.getObjectByName("near");
+  map.getObjectByName("far").visible = false;
+  local.name = "Reserved";
+  local.position.set(5, 1, 2);
+  const marker = new T.Object3D();
+  marker.name = "Handle";
+  marker.position.set(.4, 1, 0);
+  seat(local).add(marker);
+  seat(local).material = new T.MeshStandardMaterial({color:0x9955ee, name:"Indigo"});
+  pad(local).material.map.repeat.x = 3;
+  game.updateMatrixWorld(true);
+  return game.toJSON();
+};
+
+window.revise = async data => {
+  const game = await new T.ObjectLoader().parseAsync(data);
+  const map = game.getObjectByName("Square");
+  const local = map.getObjectByName("Reserved");
+  const far = map.getObjectByName("far");
+  const held = seat(local);
+  const override = held.material;
+  const child = held.getObjectByName("Handle");
+  const g = held.geometry;
+  const before = width(local);
+  async function rejected(path) {
+    try { await updateScene(map, url(path), side); return false; }
+    catch (error) { return String(error); }
+  }
+  const bad = await rejected("broken");
+  const moving = await rejected("moving");
+  const edited = await new T.ObjectLoader().parseAsync(data);
+  const changed = edited.getObjectByName("Square");
+  const moved = seat(changed.getObjectByName("far")).geometry;
+  moved.translate(0, .1, 0);
+  const reopen = (await new T.ObjectLoader().parseAsync(edited.toJSON())).getObjectByName("Square");
+  let movedRefusal = false;
+  try { await updateScene(reopen, url("new"), side); }
+  catch (error) { movedRefusal = /geometry/.test(String(error)) && !reopen.getObjectByName("end"); }
+  g.setAttribute("wind", new T.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+  const custom = await rejected("new");
+  g.deleteAttribute("wind");
+  const customer = new T.Group();
+  customer.name = "end";
+  map.add(customer);
+  const collision = await rejected("new");
+  map.remove(customer);
+  const replaced = seat(far).geometry;
+  seat(far).geometry = replaced.clone();
+  const refused = await rejected("new");
+  seat(far).geometry = replaced;
+  const unchanged = map.children.length === 2 && held.geometry === g && far.position.x === 0 && held.material === override;
+  await updateScene(map, url("new"), side);
+  game.updateMatrixWorld(true);
+  const next = await new T.ObjectLoader().parseAsync(game.toJSON());
+  const saved = next.getObjectByName("Reserved");
+  return {bad, moving, collision, refused, unchanged, movedRefusal, custom, before, after:width(saved), otherX:next.getObjectByName("far").position.x,
+    repeat:pad(saved).material.map.repeat.x, newColour:seat(far).material.color.getHexString(),
+    added:next.getObjectByName("end")?.userData.greenwarePlacement.key === "end",
+    identity:map.getObjectByName("Reserved") === local && seat(local) === held && held.material === override &&
+      child.parent === held && held.geometry !== g && map.getObjectByName("far") === far,
+    kept:map.position.x === 8 && local.position.x === 5 && !far.visible && seat(far).material !== override,
+    shared:seat(local).geometry === seat(far).geometry && seat(map.getObjectByName("end")).geometry === seat(far).geometry,
+    reopened:seat(saved).material.name === "Indigo" && saved.getObjectByName("Handle").position.x === .4 &&
+      saved.position.x === 5 && !next.getObjectByName("far").visible};
+};
+window.ready = true;
+</script>

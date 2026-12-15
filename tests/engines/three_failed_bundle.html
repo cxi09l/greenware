@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<script type="importmap">
+{"imports": {"three": "/node_modules/three/build/three.module.js",
+             "three/addons/": "/node_modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+try {
+  const { loadBundle } = await import("/importers/greenware-three/index.js");
+  const load = (folder, previous) => loadBundle(new URL("/cases/" + folder + "/", location.href), "gate.gw.json", { previous });
+  const placed = await load("ready");
+  placed.position.x = 13;
+  const mesh = placed.getObjectByProperty("isMesh", true);
+  const r = { ready: !!mesh };
+  for (const folder of ["renamed", "broken", "overfull"]) {
+    try { await load(folder, placed); r[folder] = "accepted"; }
+    catch (e) { r[folder] = e.message; }
+  }
+  r.preserved = placed.position.x === 13 && mesh === placed.getObjectByProperty("isMesh", true);
+  r.again = !!(await load("ready", placed)).getObjectByProperty("isMesh", true);
+  window.result = r;
+} catch (e) {
+  window.result = { error: String(e.stack || e) };
+}
+</script>

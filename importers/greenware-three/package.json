@@ -1,0 +1,11 @@
+{
+  "name": "greenware-three",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Import Greenware bundles into three.js on GLTFLoader.",
+  "type": "module",
+  "main": "index.js",
+  "peerDependencies": {
+    "three": ">=0.180.0"
+  }
+}

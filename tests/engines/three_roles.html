@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- The role-binding steps in Chrome (M1-12): ?bundles=<url>&colours=<json> runs three_roles.mjs and leaves its report in
+     window.__greenware. -->
+<meta charset="utf-8">
+<script type="importmap">
+{"imports": {"three": "/repo/node_modules/three/build/three.module.js",
+             "three/addons/": "/repo/node_modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+try {
+  const { run } = await import("./three_roles.mjs");
+  const q = new URLSearchParams(location.search);
+  window.__greenware = await run(new URL(q.get("bundles"), location.href).href, JSON.parse(q.get("colours")));
+} catch (e) {
+  window.__greenware = { error: String((e && e.stack) || e) };
+}
+</script>

@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<script type="importmap">
+{"imports": {"three": "/node_modules/three/build/three.module.js",
+             "three/addons/": "/node_modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+import { Group } from "three";
+import { loadBundle } from "/importers/greenware-three/index.js";
+
+window.checkFirst = async bad => {
+  const load = key => loadBundle(new URL("/cases/" + key + "/", location.href), "bench.gw.json");
+  const holder = new Group(), results = {};
+  for (const key of bad) {
+    try {
+      holder.add(await load(key));
+      results[key] = { rejected: false };
+    } catch (e) {
+      results[key] = { rejected: true, unplaced: holder.children.length === 0, reason: e.message };
+    }
+  }
+  for (const key of ["good", "runtime"]) {
+    const model = await load(key);
+    holder.add(model);
+    if (!model.getObjectByProperty("isMesh", true)) throw new Error(key + " has no meshes");
+    results[key] = model.userData.greenwareLoaded;
+  }
+  return results;
+};
+</script>

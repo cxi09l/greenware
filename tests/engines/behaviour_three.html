@@ -1,0 +1,107 @@
+<!doctype html>
+<meta charset="utf-8">
+<script type="importmap">
+{"imports":{"three":"/lib/build/three.webgpu.js","three/webgpu":"/lib/build/three.webgpu.js",
+"three/tsl":"/lib/build/three.tsl.js","three/addons/":"/lib/examples/jsm/"}}
+</script>
+<style>body {margin:0; background:#222d3a}</style>
+<script type="module">
+import * as T from "three/webgpu";
+import { attribute, vec4, uniform } from "three/tsl";
+import { loadBundle } from "/gw/index.js";
+import { greenwareNodes, behaviourMaterial } from "/gw/behaviours.js";
+
+window.sample = async (rows) => {
+  const renderer = new T.WebGPURenderer({ antialias:true, preserveDrawingBuffer:true });
+  await renderer.init();
+  renderer.setSize(540,384);
+  document.body.append(renderer.domElement);
+  const size = Math.ceil(rows.length / 16) * 16;
+  const target = new T.RenderTarget(size, 1, {type:T.FloatType, format:T.RGBAFormat, depthBuffer:false});
+  const plane = new T.PlaneGeometry(size, 1, size, 1).toNonIndexed();
+  const args = [];
+  for (let k=0; k<5; k++) {
+    const data = [];
+    for (let i=0; i<size; i++) {
+      const item = rows[i % rows.length].slice(4*k,4*k+4);
+      for (let v=0; v<6; v++) data.push(...item);
+    }
+    plane.setAttribute("row"+k, new T.Float32BufferAttribute(data,4));
+    args.push(attribute("row"+k, "vec4"));
+  }
+  const {offset, tint} = greenwareNodes(...args);
+  const sample = new T.Scene();
+  const camera = new T.OrthographicCamera(-size/2,size/2,.5,-.5,.01,4);
+  camera.position.z = 1;
+  const mesh = new T.Mesh(plane);
+  sample.add(mesh);
+  renderer.setRenderTarget(target);
+  const got = rows.map(()=>[]);
+  for (const result of [offset,tint]) {
+    mesh.material = new T.MeshBasicNodeMaterial();
+    mesh.material.fragmentNode = vec4(result,1);
+    renderer.render(sample, camera);
+    const array = await renderer.readRenderTargetPixelsAsync(target,0,0,size,1);
+    const values = new Float32Array(array.buffer,array.byteOffset,array.byteLength/4);
+    got.forEach((row,i)=>row.push(...values.slice(4*i,4*i+3)));
+  }
+  renderer.setRenderTarget(null);
+  const asset = await loadBundle(new URL("/bundle/",location.href), "signal.gw.json");
+  asset.autoUpdate = false;
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x222d3a);
+  const sun = new T.DirectionalLight(0xfff3db,2.0);
+  sun.position.set(2,3,4);
+  scene.add(sun,new T.AmbientLight(0xffffff,2.2),asset);
+  const view = new T.OrthographicCamera(-1.55,1.55,1.102,-1.102,.01,10);
+  view.position.set(.55,1.3,5);
+  view.lookAt(0,.87,0);
+  const turns=uniform(0), slide=uniform(0);
+  asset.traverse(o=>{
+    if (!o.isMesh) return;
+    const made = behaviourMaterial(asset.userData.greenware,o,{turns,slide});
+    o.material=made.material;
+  });
+  const images=[];
+  for(const [clock,amount] of [[0,0],[.5,.5],[.75,1]]) {
+    turns.value=clock; slide.value=amount;
+    renderer.render(scene,view);
+    images.push(renderer.domElement.toDataURL("image/png").split(",")[1]);
+  }
+  const all = root => {
+    const materials = [];
+    root.traverse(o => { if (o.isMesh && o.userData.greenwareSlot) materials.push(o); });
+    return materials;
+  };
+  const first = all(asset);
+  const copied = first.map(o=>o.material);
+  first[0].material.roughness = .37;
+  const user = new T.MeshStandardMaterial({color:0xff4400});
+  first.at(-1).material = user;
+  const update = await loadBundle(new URL("/revised/",location.href), "signal.gw.json", {previous:asset});
+  update.autoUpdate = false;
+  const next = all(update);
+  if (next.length !== first.length || next[0].material === copied[0] || !next[0].material.isNodeMaterial ||
+      next[0].material.roughness !== .37 || next.at(-1).material !== user || first[0].material !== copied[0] ||
+      !next.some((mesh,k)=>mesh.geometry.attributes.position.count > first[k].geometry.attributes.position.count))
+    throw new Error("revision lost material choices or reused old generated data");
+  if (Math.abs(update.userData.greenware.wind_anchors[1] - .39) > 1.e-5)
+    throw new Error("missing new anchors");
+  scene.remove(asset);
+  scene.add(update);
+  const render = () => {
+    renderer.render(scene,view);
+    return renderer.domElement.toDataURL("image/png").split(",")[1];
+  };
+  const revised = render();
+  turns.value = .27; slide.value = 0;
+  if (revised === render() || revised === images[2]) throw new Error("edited geometry or clock was lost");
+  next[0].material.positionNode = attribute("position","vec3");
+  let refused = false;
+  try {
+    await loadBundle(new URL("/bundle/",location.href), "signal.gw.json", {previous:update});
+  } catch (error) { refused = error.message.includes("edited shader"); }
+  if (!refused || next[0].material.roughness !== .37) throw new Error("edited project shader was not protected");
+  return {got,images,revised,backend:renderer.backend.isWebGPUBackend ? "WebGPU" : "WebGL2"};
+};
+</script>

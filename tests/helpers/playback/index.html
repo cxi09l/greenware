@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<script type="importmap">
+{"imports":{"three":"/modules/three/build/three.module.js","three/addons/":"/modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+import * as T from "three";
+import {loadBundle} from "/kit/greenware-three/index.js";
+
+window.sample = async (bits) => {
+  const root = await loadBundle(new URL("/cases/" + bits + "/", location.href), "hinge.gw.json");
+  const mixer = new T.AnimationMixer(root);
+  const points = () => {
+    root.updateMatrixWorld(true);
+    const out = [], v = new T.Vector3();
+    root.traverse(m => {
+      if (!m.isSkinnedMesh) return;
+      for (let i=0; i<m.geometry.attributes.position.count; ++i) {
+        m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld);
+        out.push([v.x, -v.z, v.y]);
+      }
+    });
+    return out;
+  };
+  const result = {rest:points()};
+  for (const name of ["bend","lift"]) {
+    const clip = T.AnimationClip.findByName(root.animations, name);
+    const action = mixer.clipAction(clip).play();
+    result[name] = [0.25,0.5].map(t => { mixer.setTime(t); return points(); });
+    action.stop();
+  }
+  return result;
+};
+</script>

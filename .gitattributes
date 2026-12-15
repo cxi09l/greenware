@@ -1,0 +1,7 @@
+# One line ending everywhere, so a program's source id is the same on Windows and Linux.
+* text=auto eol=lf
+*.ps1 text eol=lf
+*.png binary
+*.glb binary
+*.whl binary
+*.gz binary

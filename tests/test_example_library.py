@@ -1,0 +1,180 @@
+"""Editable examples travel with the package. Searching and copying leave code inert."""
+from hashlib import sha256
+from io import BytesIO
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+
+from greenware import examples
+from greenware.errors import GreenwareError
+from greenware.ops.cli import main
+from greenware.ops.table import load_all
+from helpers.three_ways import every_route
+from scripts import pack_examples as pack
+
+
+def test_checked_workshops_match_exact_sources_and_copy_to_fresh_folders(tmp_path):
+    catalog = json.loads((pack.ROOT / "examples/index.json").read_bytes())
+    expected = pack.members()
+    pack.verify(pack.ARCHIVE.read_bytes())
+    assert pack.packed(expected) == pack.packed(dict(reversed(list(expected.items()))))
+    assert set(expected) == {"index.json"} | {
+        f"{folder}/{name}" for folder, names in catalog["workshops"].items() for name in names}
+    assert all(k.endswith((".py", "/README.md")) for k in expected if k != "index.json")
+    assert {row["entry"] for row in examples.search()} == {k for k in expected if k.endswith(".gw.py")}
+    first = {}
+    for row in examples.search():
+        workshop = row["entry"].split("/")[0]
+        assert row["kind"] == "example"
+        assert row["tags"][0] == ("scene" if row["entry"].endswith(".scene.gw.py") else "asset")
+        assert row["sha256"] == first.setdefault(workshop, row["sha256"])
+        if (tmp_path / workshop).is_dir():
+            assert (tmp_path / row["entry"]).is_file()
+            continue
+        path = examples.copy(row["id"], out=tmp_path)
+        assert path == (tmp_path / row["entry"]).resolve()
+        digest = sha256()
+        for name in row["files"]:
+            payload = (tmp_path / name).read_bytes()
+            assert payload == expected[name]
+            digest.update(name.encode() + b"\0" + payload + b"\0")
+        assert digest.hexdigest() == row["sha256"]
+    assert set(first) == set(catalog["workshops"])
+
+
+def test_search_and_exact_contracts_through_sdk_cli_and_mcp(workspace):
+    assert "examples" not in load_all(collection=True)
+    found = every_route("discover", kind="example", query="marble lion", tag="sculpture")
+    assert found["matches"][0]["id"] == "example:gallery/lion"
+    detail = every_route("discover", ids=["example:gallery/lion", "api:material", "example:gallery/lin"])
+    lion, material = detail["entries"]
+    assert lion["contract"]["entry"] == "gallery/lion.gw.py"
+    assert "gallery/statuary.py" in lion["contract"]["files"]
+    assert "--copy example:gallery/lion" in lion["contract"]["copy"]
+    assert material["id"] == "api:material"
+    assert "example:gallery/lion" in detail["unknown"][0]["suggestions"]
+    assert all(row["kind"] != "example" for row in every_route("discover", query="material")["matches"])
+
+
+def test_categories_edits_and_optional_requirements():
+    assert examples.search("WALK", tag="Character")[0]["id"] == "example:surveyor"
+    assert examples.search("gallery/griffin.gw.py")[0]["id"] == "example:gallery/griffin"
+    assert examples.search("Lions")[0]["id"] == "example:gallery/lion"
+    assert examples.search("!!") == [] and examples.search("definitely_unknown") == []
+    entries = {r["id"]: r for r in examples.search()}
+    assert set(entries["example:aurora_pass/porter"]["requires"]) == {"skin", "node"}
+    assert "solids" in entries["example:solid_edges/worklight"]["requires"]
+    assert {"example:gallery/tides", "example:pumpvault", "example:berth"} <= {
+        row["id"] for row in examples.search(tag="scene")}
+    assert {"example:gallery/lion", "example:gallery/armillary", "example:gallery/griffin", "example:aurelian",
+            "example:mark", "example:surveyor", "example:pipit", "example:trailstop/bench"} <= entries.keys()
+    assert all(item["edit"] for item in entries.values())
+    entries["example:gallery/lion"]["files"].clear()
+    assert examples.search("lion")[0]["files"]
+
+
+def test_command_line_copies_without_replacing_local_work(tmp_path, capsys):
+    programs = tmp_path / "my work" / "programs"
+    programs.mkdir(parents=True)
+    assert main(["examples", "--query", "bench", "--tag", "starter", "--json"]) == 0
+    found = json.loads(capsys.readouterr().out)["entries"]
+    assert found[0]["id"] == "example:trailstop/bench"
+    args = ["examples", "--copy", found[0]["id"], "--out", str(programs), "--json"]
+    assert main(args) == 0
+    result = Path(json.loads(capsys.readouterr().out)["program"])
+    assert result == (programs / "trailstop/bench.gw.py").resolve()
+    result.write_text("local change", encoding="utf-8")
+    assert main(args) == 2
+    assert json.loads(capsys.readouterr().out)["error"]["next"]
+    assert result.read_text(encoding="utf-8") == "local change"
+    assert examples.copy(found[0]["id"], out=tmp_path / "second").read_text(encoding="utf-8") != "local change"
+    for options in (["--out", str(programs)], ["--copy", found[0]["id"]], [*args[1:-1], "--tag", "scene"]):
+        assert main(["examples", *options, "--json"]) == 2
+        assert json.loads(capsys.readouterr().out)["error"]["code"] == "BAD_ARGUMENT"
+
+
+def test_unknown_id_and_file_in_the_way_leave_destination_alone(tmp_path):
+    out = tmp_path / "empty"
+    with pytest.raises(GreenwareError):
+        examples.copy("../gallery/lion", out=out)
+    assert not out.exists()
+    out.mkdir()
+    (out / "gallery").write_bytes(b"keep")
+    with pytest.raises(GreenwareError):
+        examples.copy("example:gallery/tides", out=out)
+    assert (out / "gallery").read_bytes() == b"keep"
+
+
+def test_source_allowlist_and_changed_archive_are_checked(tmp_path):
+    base = tmp_path / "examples"
+    workshop = base / "demo"
+    workshop.mkdir(parents=True)
+    (workshop / "start.gw.py").write_bytes(b'raise RuntimeError("do not run")\r\n')
+    (workshop / "local.py").write_bytes(b"ignored")
+    row = dict(id="example:demo", tags=["asset"], title="Start", description="Try a program.",
+               entry="demo/start.gw.py", edit="Change the finish.")
+    index = dict(schema=1, workshops={"demo": ["start.gw.py"]}, examples=[row])
+    (base / "index.json").write_text(json.dumps(index))
+    payload = pack.members(tmp_path)
+    assert set(payload) == {"index.json", "demo/start.gw.py"}
+    assert b"\r" not in payload["demo/start.gw.py"]
+    for source in ({"index.json": payload["index.json"]}, {**payload, "demo/start.gw.py": b"changed"},
+                   {**payload, "demo/folder.py": b"extra"}):
+        with pytest.raises(ValueError):
+            pack.verify(pack.packed(source), tmp_path)
+    for unsafe in ("../other.py", r"..\other.py", "program.glb", "game.exe", "captures.jpg", ".env"):
+        index["workshops"]["demo"] = sorted(["start.gw.py", unsafe])
+        (base / "index.json").write_text(json.dumps(index))
+        with pytest.raises(ValueError):
+            pack.members(tmp_path)
+
+
+def test_search_and_copy_never_execute_embedded_source(monkeypatch, tmp_path):
+    def fake(row_path, contents, digest):
+        index = {"schema": 1, "examples": [{"entry": "safe/no.gw.py", "id": "example:safe",
+                 "title": "Do not execute", "tags": ["asset"], "edit": "Never run it.", "description": "Trap."}],
+                 "workshops": {"safe": {"files": [row_path], "sha256": digest}}}
+        data = pack.packed({"index.json": json.dumps(index).encode(), row_path: contents})
+        monkeypatch.setattr(examples, "_bundle", lambda: ZipFile(BytesIO(data)))
+
+    content = b"raise RuntimeError('an example ran unexpectedly')"
+    member = "safe/no.gw.py"
+    digest = sha256(member.encode() + b"\0" + content + b"\0").hexdigest()
+    for path, raw in (("safe/../outside.py", content), (member, b"tampered")):
+        fake(path, raw, digest)
+        with pytest.raises(GreenwareError):
+            examples.copy("example:safe", out=tmp_path / "output")
+        assert not (tmp_path / "output").exists()
+    fake(member, content, digest)
+    assert examples.search("trap")[0]["entry"] == member
+    assert examples.copy("example:safe", out=tmp_path).read_bytes() == content
+
+
+def test_purpose_filters_distinguish_finished_work_and_focused_examples(workspace, capsys):
+    from collections import Counter
+
+    entries = examples.search()
+    purposes = {"showcase", "technique", "component"}
+    assert all(len(set(row["tags"]) & purposes) == 1 and row["purpose"] in row["tags"] for row in entries)
+    featured = examples.search(tag="showcase")
+    assert {"example:gallery/tides", "example:berth", "example:aurelian", "example:pumpvault"} == {
+        row["id"] for row in featured
+    }
+    assert entries[:len(featured)] == featured
+    assert Counter(x["purpose"] for x in entries).keys() == purposes
+    assert examples.search("lion", tag="component")[0]["id"] == "example:gallery/lion"
+    assert examples.search("walk", tag="technique")[0]["id"] == "example:surveyor"
+    assert not examples.search("surveyor", tag="showcase")
+    assert examples.search("pioneer", tag="technique")[0]["id"] == "example:frostwater/pioneer"
+    assert not examples.search("pioneer", tag="component")
+    assert main(["examples"]) == 0
+    plain = capsys.readouterr().out
+    assert "Showcase" in plain and "Technique" in plain and "--tag component" in plain
+    assert "example:gallery/lion" not in plain
+    result = every_route("discover", kind="example", tag="showcase")
+    assert [x["id"] for x in result["matches"]] == [x["id"] for x in featured]
+    assert all(x["purpose"] == "showcase" for x in result["matches"])
+    detail = every_route("discover", ids=["example:surveyor"])
+    assert detail["entries"][0]["contract"]["purpose"] == "technique"

@@ -1,0 +1,11 @@
+{
+  "name": "greenware-tests",
+  "private": true,
+  "description": "Development tools for three.js, mesh optimization and Khronos glTF validation.",
+  "type": "module",
+  "devDependencies": {
+    "gltf-validator": "2.0.0-dev.3.10",
+    "meshoptimizer": "1.1.1",
+    "three": "0.187.0"
+  }
+}

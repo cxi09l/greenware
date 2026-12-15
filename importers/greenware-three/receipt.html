@@ -1,0 +1,642 @@
+<!doctype html>
+<!-- The engine test page: ?bundle=<url>&sidecar=<name> imports with greenware-three and reads back a
+     receipt; &roles=<module url> binds the materials its default export gives by role (M1-12);
+     &plain=<file.glb> loads that GLB alone with GLTFLoader, as a plain viewer would. The result
+     lands in window.__greenware: {receipt, picture (data URL)} or {error}. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>greenware-three receipt</title>
+<link rel="icon" href="data:,">
+<script type="importmap">
+{"imports": {"three": "/repo/node_modules/three/build/three.module.js",
+             "three/addons/": "/repo/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body style="margin:0;background:#596069">
+<canvas id="c" width="512" height="512"></canvas>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { IMPORTER, VIEW, loadBundle, loadGlb, setDamage } from "/repo/importers/greenware-three/index.js";
+
+const q = new URLSearchParams(location.search);
+const bundleUrl = new URL(q.get("bundle"), location.href);
+
+function vec(v) { return [v.x, v.y, v.z]; }
+
+// A material's name, or its slot's where a project's own material is bound there (M1-12).
+function project(o, m) {
+  const s = o.userData.greenwareSlot;
+  return s && m.uuid !== s.plain;
+}
+function slotName(o, m) { return project(o, m) ? o.userData.greenwareSlot.slot : m.name; }
+
+function describe(level, i) {
+  let triangles = 0;
+  const materials = [], uvSets = [];
+  level.updateMatrixWorld(true);
+  level.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = o.geometry;
+    triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    for (const m of [o.material].flat()) if (!materials.includes(slotName(o, m))) materials.push(slotName(o, m));
+    for (const k of ["uv", "uv1", "uv2", "uv3", "uv4"]) {
+      const a = g.attributes[k];
+      if (a) { const s = `${k}:${a.array.constructor.name}x${a.itemSize}`; if (!uvSets.includes(s)) uvSets.push(s); }
+    }
+  });
+  const wasVisible = level.visible; level.visible = true;
+  const box = new THREE.Box3().setFromObject(level, true);
+  level.visible = wasVisible;
+  return { name: level.name, type: "mesh", level: i, triangles, materials, uv_sets: uvSets,
+           bounds: { min: vec(box.min), max: vec(box.max) } };
+}
+
+// Level 0's triangles as three.js holds them, corner by corner, in world space.
+// The THREE.LOD's hand-over distances, and which level it shows just short of and just past each one, from a
+// camera at VIEW's field of view looking at the asset's origin.
+function switchReceipt(lod) {
+  const values = lod.levels.slice(1).map((l) => l.distance);
+  const cam = new THREE.PerspectiveCamera(VIEW.fov_deg, 1, 0.01, 100000);
+  lod.updateMatrixWorld(true);
+  const at = new THREE.Vector3().setFromMatrixPosition(lod.matrixWorld);
+  const measured = [];
+  for (const d of values) {
+    for (const f of [0.999, 1.001]) {
+      cam.position.copy(at).add(new THREE.Vector3(0, 0, d * f));
+      cam.updateMatrixWorld(true);
+      lod.update(cam);
+      measured.push({ distance_m: d * f, level: lod.getCurrentLevel() });
+    }
+  }
+  return { view: { lines: VIEW.lines, fov_deg: VIEW.fov_deg }, unit: "distance_m", values, measured };
+}
+
+function corners(level) {
+  const pos = [], nrm = [], material = [], uv = { 0: [], 1: [], 2: [], 3: [], 4: [] };
+  let color;
+  const names = { 0: "uv", 1: "uv1", 2: "uv2", 3: "uv3", 4: "uv4" };
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+  level.updateMatrixWorld(true);
+  level.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = o.geometry, p = g.attributes.position, no = g.attributes.normal;
+    const rgba = g.attributes.color;
+    if (rgba && !color) color = Array(pos.length).fill([1, 1, 1, 1]);
+    nm.getNormalMatrix(o.matrixWorld);
+    const count = g.index ? g.index.count : p.count;
+    // Each triangle's material as three.js draws it: the mesh's one material, or its group's from the array.
+    for (let t = 0; t < count / 3; t++) {
+      let m = o.material;
+      if (Array.isArray(m)) {
+        const grp = g.groups.find((gr) => t * 3 >= gr.start && t * 3 < gr.start + gr.count);
+        m = grp ? m[grp.materialIndex] : undefined;
+      }
+      material.push(m ? slotName(o, m) : "");
+    }
+    for (let c = 0; c < count; c++) {
+      const i = g.index ? g.index.getX(c) : c;
+      pos.push(vec(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld)));
+      if (color) color.push(rgba ? [rgba.getX(i), rgba.getY(i), rgba.getZ(i), rgba.itemSize > 3 ? rgba.getW(i) : 1] : [1, 1, 1, 1]);
+      nrm.push(vec(n.fromBufferAttribute(no, i).applyMatrix3(nm).normalize()));
+      for (const s of [0, 1, 2, 3, 4]) {
+        const a = g.attributes[names[s]];
+        if (a) uv[s].push([a.getX(i), a.getY(i)]);
+      }
+    }
+  });
+  for (const s of [0, 1, 2, 3, 4]) if (!uv[s].length) delete uv[s];
+  return { level: 0, position: pos, normal: nrm, uv, material, color };
+}
+
+// The importer's stored joint, moved `at` (metres or degrees) in the object's own frame.
+function motion(j, at) {
+  const axis = new THREE.Vector3(...j.axis).normalize();
+  if (j.kind === "slide") return new THREE.Matrix4().makeTranslation(axis.x * at, axis.y * at, axis.z * at);
+  return new THREE.Matrix4().makeRotationAxis(axis, THREE.MathUtils.degToRad(at));
+}
+function place(o, m) {
+  o.matrix.copy(m);
+  o.matrix.decompose(o.position, o.quaternion, o.scale);
+}
+// Each attachment point's object: the object it rides in, its place and its own axes, in the world.
+function sockets(level) {
+  const found = [];
+  level.traverse((o) => { if (o.userData.greenwareAttachment) found.push(o); });
+  found.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return found.map((o) => {
+    const x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
+    o.matrixWorld.extractBasis(x, y, z);
+    return { name: o.name, type: o.type, parent: o.parent.name, position: vec(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)),
+             axes: [vec(x.normalize()), vec(y.normalize()), vec(z.normalize())] };
+  });
+}
+// Each moving part's object: its parent, pivot and stored limits, and its corners and those of the objects on
+// it, moved by three.js to each limit.
+function joints(level) {
+  const found = [], out = [];
+  level.traverse((o) => { if (o.userData.greenwareJoint) found.push(o); });
+  for (const o of found) {
+    const j = o.userData.greenwareJoint, rest = o.matrix.clone(), moved = [];
+    for (const at of j.limits) {
+      place(o, rest.clone().multiply(motion(j, at)));
+      level.updateMatrixWorld(true);
+      moved.push({ at, corners: corners(o), sockets: sockets(level), collision: collision(o) });
+    }
+    place(o, rest);
+    level.updateMatrixWorld(true);
+    out.push({ node: o.name, parent: o.parent.name, kind: j.kind, limits: [...j.limits],
+               pivot: vec(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)), moved });
+  }
+  return out;
+}
+// The materials of level 0 that draw both faces.
+function twoSided(level) {
+  const names = new Set();
+  level.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [o.material].flat()) if (m.side === THREE.DoubleSide) names.add(slotName(o, m));
+  });
+  return [...names].sort();
+}
+
+// Each material's settings as its three.js material holds them, over every level (M1-04).
+function size(t) { return t && t.image ? [t.image.width, t.image.height] : undefined; }
+function materialSettings(m) {
+  if (!m.isMeshStandardMaterial) {
+    const why = `the material is a ${m.type}, not a MeshStandardMaterial`;
+    return { not_read: Object.fromEntries(["metallic", "roughness", "alpha_mode", "alpha_cutoff", "base_map", "mr_map",
+                                           "base_color", "normal_map", "normal_scale", "occlusion_map",
+                                           "occlusion_strength"].map((f) => [f, why])) };
+  }
+  // color is in three.js's linear working space; opacity is the factor's alpha.
+  const out = { metallic: m.metalness, roughness: m.roughness, base_color: [m.color.r, m.color.g, m.color.b, m.opacity] };
+  out.glow = [m.emissive.r, m.emissive.g, m.emissive.b];
+  out.glow_strength = m.emissiveIntensity;
+  // transparent blends; otherwise an alphaTest above 0 is a cut-out at that value.
+  if (m.transparent) out.alpha_mode = "BLEND";
+  else if (m.alphaTest > 0) { out.alpha_mode = "MASK"; out.alpha_cutoff = m.alphaTest; }
+  else out.alpha_mode = "OPAQUE";
+  out.base_map = !!m.map;
+  if (m.map) out.base_map_size = size(m.map);
+  // glTF's one metal-and-roughness picture is both maps in three.js (it reads blue and green).
+  out.mr_map = !!(m.metalnessMap && m.roughnessMap);
+  if (out.mr_map) out.mr_map_size = size(m.metalnessMap);
+  if (m.normalMap) {
+    out.normal_map = true;
+    out.normal_map_size = size(m.normalMap);
+    // GLTFLoader negates Y when it needs derivative tangents. An edited
+    // anisotropic scale has no single scalar equivalent.
+    if (Math.abs(m.normalScale.y) === m.normalScale.x) out.normal_scale = m.normalScale.x;
+    else out.not_read = { normal_scale: "normalScale has different X and Y magnitudes" };
+  }
+  if (m.aoMap) {
+    out.occlusion_map = true;
+    out.occlusion_map_size = size(m.aoMap);
+    out.occlusion_strength = m.aoMapIntensity;
+  }
+  return out;
+}
+function materials(tops) {
+  const out = {};
+  for (const level of tops) level.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [o.material].flat()) if (!(slotName(o, m) in out)) out[slotName(o, m)] = materialSettings(m);
+  });
+  return out;
+}
+// What each slot draws with, over every level: the uuid of the project's own material, or the GLB's plain one (M1-12).
+function bound(tops) {
+  const out = {};
+  for (const level of tops) level.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material, mine = project(o, m);
+    const list = out[o.userData.greenwareSlot.slot] ??= [];
+    const drawn = { id: m.uuid, from: mine ? "project" : "greenware" };
+    if (!list.some((d) => d.id === drawn.id)) list.push(drawn);
+  });
+  return out;
+}
+
+// Each collision shape as three.js holds it, in the world: a box's eight corners, a capsule's two sphere
+// centres and radius, a hull's corners.
+function collision(root) {
+  root.updateMatrixWorld(true);
+  const shapes = [];
+  root.traverse((o) => { if (o.userData.greenwareCollision) shapes.push(o); });
+  return shapes.map((o) => {
+    const d = o.userData.greenwareCollision;
+    const at = (x, y, z) => vec(new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld));
+    const e = { group: o.name, name: o.name, shape: d.shape, type: "Object3D", surface: d.surface || "" };
+    if (o.parent.isBone) e.bone = o.parent.name;
+    if (o.parent.userData.greenwareJoint) e.node = o.parent.name;
+    if (d.shape === "box") {
+      const [hx, hy, hz] = d.size.map((v) => v / 2);
+      e.corners = [];
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) e.corners.push(at(sx * hx, sy * hy, sz * hz));
+    } else if (d.shape === "capsule") {
+      e.ends = [at(0, -d.length / 2, 0), at(0, d.length / 2, 0)];
+      e.radius = d.radius * new THREE.Vector3().setFromMatrixScale(o.matrixWorld).x;
+    } else {
+      e.points = d.points.map((p) => at(...p));
+    }
+    // Each shape's bounds: three.js's Box3 of its corners, or of a capsule's sphere centres grown by its radius.
+    const box = new THREE.Box3().setFromPoints((e.corners || e.ends || e.points).map((p) => new THREE.Vector3(...p)));
+    if (d.shape === "capsule") box.expandByScalar(e.radius);
+    e.bounds = { min: vec(box.min), max: vec(box.max) };
+    return e;
+  });
+}
+// The names three.js holds after the import, from its own objects and materials (M2-08): the asset's object and
+// each moving part's, each with its parent; each mesh's material, over every level (three.js has no slots apart
+// from materials; a project's own material is named by its slot, as elsewhere in the receipt); each attachment
+// point and each collision object, with the object or bone it rides in.
+function names(root, tops) {
+  const nodes = [{ name: root.name, parent: null }];
+  tops[0].traverse((o) => { if (o.userData.greenwareJoint) nodes.push({ name: o.name, parent: o.parent ? o.parent.name : null }); });
+  const slots = [];
+  for (const level of tops) level.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [o.material].flat()) if (m && !slots.includes(slotName(o, m))) slots.push(slotName(o, m));
+  });
+  const attachments = [], colliders = [];
+  tops[0].traverse((o) => { if (o.userData.greenwareAttachment) attachments.push({ name: o.name, parent: o.parent ? o.parent.name : null }); });
+  root.traverse((o) => {
+    if (!o.userData.greenwareCollision) return;
+    const p = o.parent;
+    // A shape in the asset's own collision group rides on the asset itself.
+    const on = p && (p.isBone || p.userData.greenwareJoint) ? p.name : root.name;
+    colliders.push({ name: o.name, parent: on });
+  });
+  return { nodes, slots, attachments, colliders };
+}
+// The gameplay data three.js keeps: all of it as data in the asset's userData.
+function damage(root, tops) {
+  const states = root.userData.greenware.gameplay?.damage;
+  if (!states?.length) return undefined;
+  function observe() {
+    const seen = tops.map(t => {
+      const active = [];
+      t.traverse(o => {
+        if (o.userData.greenwareDamage && o.visible) active.push(o.userData.greenwareDamage);
+      });
+      return active;
+    });
+    if (!seen.every(row => JSON.stringify(row) === JSON.stringify(seen[0]))) throw new Error("damage differs by level");
+    return seen[0];
+  }
+  const history = [observe()];
+  const attached = new THREE.Group(), independent = new THREE.Group();
+  attached.userData.greenware = {asset: "attached"};
+  independent.userData.greenwareDamage = "child_only";
+  root.add(attached);
+  attached.add(independent);
+  try {
+    for (const state of [...states, states[0]]) {
+      setDamage(root, state.name);
+      if (!independent.visible) throw new Error("Changed a separate prop's damage state");
+      history.push(observe());
+    }
+  } finally {
+    attached.removeFromParent();
+  }
+  return history;
+}
+
+function gameplay(root) {
+  const g = root.userData.greenwareGameplay || {};
+  const out = { kept: {} };
+  for (const key of ["surface", "mass_kg", "project"]) if (key in g) { out[key] = g[key]; out.kept[key] = "data"; }
+  if (root.children.some((c) => c.name === "collision" && c.userData.greenwareLevel === undefined)) out.kept.collision = "data";
+  return out;
+}
+
+// The skeleton and the skin as three.js bends them (M0-20): each bone's parent and head at rest, every vertex of
+// the skinned meshes at rest, then at each sample time of the test clip, after an AnimationMixer on the asset sets
+// that time, the vertices and the bones' heads again. The vertices come from SkinnedMesh.getVertexPosition, three.js's
+// own skinning (the sum its shader draws), in the world.
+function skin(root, level) {
+  const sk = root.userData.greenware.skeleton;
+  if (!sk) return undefined;
+  const meshes = [];
+  level.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+  if (!meshes.length) throw new Error("the bundle has a skeleton but three.js made no skinned mesh");
+  const bones = meshes[0].skeleton.bones;
+  const v = new THREE.Vector3();
+  const vertices = () => {
+    root.updateMatrixWorld(true);
+    const out = [];
+    for (const m of meshes) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) out.push(vec(m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld)));
+    }
+    return out;
+  };
+  const heads = () => Object.fromEntries(bones.map((b) => [b.name, vec(b.getWorldPosition(v))]));
+  const rest = vertices();
+  const restBones = bones.map((b) => ({ name: b.name, parent: b.parent.name, head: vec(b.getWorldPosition(v)) }));
+  const clip = THREE.AnimationClip.findByName(root.animations, sk.clip.name);
+  if (!clip) throw new Error(`no clip ${sk.clip.name}`);
+  const mixer = new THREE.AnimationMixer(root);
+  const action = mixer.clipAction(clip);
+  action.play();
+  const poses = sk.clip.samples_s.map((at) => {
+    mixer.setTime(at);
+    const pose = { at, position: vertices(), bones: heads() };
+    if (!level.userData.greenwareLevel && root.userData.greenware.attachments?.length) pose.sockets = sockets(level);
+    if (root.userData.greenware.gameplay?.collision?.length) pose.collision = collision(root);
+    return pose;
+  });
+  action.stop();
+  mixer.uncacheRoot(root);
+  root.updateMatrixWorld(true);
+  const out = { skinned_by: "engine", clip: { name: clip.name, duration_s: clip.duration, tracks: clip.tracks.length },
+                bones: restBones, rest: { position: rest }, poses };
+  if (!meshes.every(m => m.skeleton.bones[0] === bones[0])) throw new Error("unexpected skeleton split");
+  out.skeleton = bones[0].uuid;
+  const swaps = swapSlots(level, meshes);
+  if (swaps.length) {
+    out.slots = swaps;
+    out.vertex_ranges = meshes.map((m) => {
+      let slot = null;
+      for (let p = m; p && !slot; p = p.parent) slot = p.userData.greenwareSwapSlot?.name ?? null;
+      return {slot, count: m.geometry.attributes.position.count};
+    });
+  }
+  return out;
+}
+
+// Each swap slot as three.js holds it (M1-51): its object, the skeleton its skinned meshes are bound to (by its root
+// bone, which every mesh of one glTF skin shares), its bones in binding order and its triangles; and whether setting
+// its `visible` false hides it alone, and true again shows what was shown.
+function swapSlots(level, meshes) {
+  const out = [];
+  const shown = () => meshes.map((m) => { let v = true; m.traverseAncestors((a) => { v = v && a.visible; }); return v && m.visible; });
+  level.traverse((o) => {
+    const slot = o.userData.greenwareSwapSlot;
+    if (!slot) return;
+    const own = [];
+    o.traverse((m) => { if (m.isSkinnedMesh) own.push(m); });
+    const before = shown();
+    o.visible = false;
+    const hidden = shown();
+    o.visible = true;
+    const after = shown();
+    const tri = own.reduce((n, m) => n + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0);
+    const roots = [...new Set(own.map((m) => m.skeleton.bones[0].uuid))];
+    out.push({ name: slot.name, object: o.name, skeleton: roots.length === 1 ? roots[0] : roots,
+               joints: own[0].skeleton.bones.map((b) => b.name), triangles: tri,
+               hides: meshes.every((m, i) => own.includes(m) ? !hidden[i] : hidden[i] === before[i]),
+               shows: after.every((v, i) => v === before[i]) && own.every((m) => before[meshes.indexOf(m)]) });
+  });
+  return out;
+}
+
+function picture(object) {
+  const canvas = document.getElementById("c");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(512, 512, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x596069);
+  scene.add(object);
+  const box = new THREE.Box3().setFromObject(object, true);
+  const centre = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(0.05, box.getSize(new THREE.Vector3()).length() / 2);
+  // front-right and above: in glTF's frame the front is +Z and the right is -X
+  const dir = new THREE.Vector3(-0.55, 0.6, 1.0).normalize();
+  const cam = new THREE.PerspectiveCamera(39.6, 1, 0.01, 1000);
+  cam.position.copy(centre).addScaledVector(dir, radius * 3.2);
+  cam.lookAt(centre);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(-0.6, 1.0, 0.7);
+  scene.add(sun, new THREE.AmbientLight(0x8a8f99, 1.0));
+  renderer.render(scene, cam);
+  const gl = renderer.getContext();
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "unknown";
+  return { url: canvas.toDataURL("image/png"), renderer: `WebGL2 ${name}` };
+}
+
+// The review sheet's side views, with the sheet's camera and sun as Greenware gives them in three.js's frame
+// (sheet-views.json, M2-08): orthographic, level 0 alone, on a clear background (alpha kept).
+// The sheet's sky, sky(y) = horizon + b*y + c*y*y in the normal's height y, as a light probe. three.js turns the
+// probe's coefficients into irradiance (shGetIrradianceAt) and a matte surface returns albedo * irradiance / pi, so
+// the coefficients are pi * the curve, through those constants: y from the second, y*y from the sixth and ninth
+// together (x*x + z*z cancel).
+function skyProbe(sky) {
+  const sh = new THREE.SphericalHarmonics3();
+  for (let i = 0; i < 3; i++) {
+    const up = sky.up[i], h = sky.horizon[i], down = sky.down[i];
+    const b = (up - down) / 2, c = (up + down) / 2 - h;
+    const c8 = -Math.PI * c / 0.858086, c6 = c8 * 0.429043 / 0.743125;
+    const c1 = Math.PI * b / 1.023328, c0 = (Math.PI * h - 0.286029 * c8) / 0.886227;
+    for (const [k, value] of [[0, c0], [1, c1], [6, c6], [8, c8]]) sh.coefficients[k].setComponent(i, value);
+  }
+  return new THREE.LightProbe(sh, 1.0);
+}
+
+function sheetLight(spec) {
+  if (!spec?.light) return null;
+  return { sun: "a DirectionalLight of the sun strength",
+    sky: spec.light.environment ? "look-1 sky for ambient light and reflections" : "a LightProbe of the sky curve",
+    tone: "NeutralToneMapping", shadows: "a shadow map" };
+}
+
+function sheetViews(root, spec) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = spec.size;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(spec.size, spec.size, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  scene.add(root);
+  if (root.isLOD) {
+    root.autoUpdate = false;
+    root.levels.forEach((l, i) => { l.object.visible = i === spec.level; });
+  }
+  root.traverse((o) => { if (o.userData.greenwareCollision) o.visible = false; });
+  // look-1's light, as sheet-views.json gives it. three.js's lights return albedo / pi per unit, so the sun's
+  // intensity is the sheet's sun strength. The shared sky supplies both ambient light and reflections.
+  // Older view files describe just its diffuse curve. The sheet's tone curve,
+  // Khronos PBR Neutral, is three.js's NeutralToneMapping. The sheet's sun casts shadows, so this one does too, its
+  // shadow camera fitted round each view.
+  const light = spec.light;
+  const sun = new THREE.DirectionalLight(0xffffff, light ? light.sun_strength : 2.2);
+  if (light) {
+    sun.color.setRGB(...light.sun_colour, THREE.LinearSRGBColorSpace);
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    scene.add(sun, sun.target);
+    if (light.environment) {
+      const sky = light.environment;
+      const pixels = Uint8Array.from(atob(sky.linear_rgba), c => c.charCodeAt(0));
+      const map = new THREE.DataTexture(pixels, sky.width, sky.height, THREE.RGBAFormat);
+      map.mapping = THREE.EquirectangularReflectionMapping;
+      map.colorSpace = THREE.LinearSRGBColorSpace;
+      map.flipY = true;
+      map.minFilter = map.magFilter = THREE.LinearFilter;
+      map.needsUpdate = true;
+      scene.environment = map;
+      scene.environmentIntensity = sky.diffuse;
+    } else {
+      scene.add(skyProbe(light.sky));
+    }
+  } else {
+    scene.add(sun, sun.target, new THREE.AmbientLight(0x8a8f99, 1.0));
+  }
+  const out = {};
+  const far = {};
+  const draw = (v) => {
+    const h = v.height / 2;
+    const cam = new THREE.OrthographicCamera(-h, h, h, -h, v.far * 1e-5, v.far);
+    cam.position.set(...v.eye);
+    cam.up.set(...v.up);
+    cam.lookAt(new THREE.Vector3(...v.target));
+    sun.target.position.set(...v.target);
+    sun.position.set(...v.target).addScaledVector(new THREE.Vector3(...spec.sun), v.far / 2);
+    sun.updateMatrixWorld(true);
+    sun.target.updateMatrixWorld(true);
+    if (sun.castShadow) {
+      const r = v.far / 8;  // the asset's radius (the views' far plane is eight radii)
+      Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0, far: v.far });
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.shadow.bias = -0.0005;
+      sun.shadow.normalBias = r * 0.004;
+      sun.shadow.needsUpdate = true;
+    }
+    renderer.render(scene, cam);
+    return canvas.toDataURL("image/png");
+  };
+  for (const v of spec.views) out[v.name] = draw(v);
+  // Each far level alone, through the front view's camera (sheet-views.json "far", M1-13), beside level 0's views.
+  if (spec.far && root.isLOD) {
+    const v = spec.views.find((w) => w.name === spec.far.view);
+    for (const k of spec.far.levels) {
+      root.levels.forEach((l, i) => { l.object.visible = i === k; });
+      far[k] = draw(v);
+    }
+    root.levels.forEach((l, i) => { l.object.visible = i === spec.level; });
+  }
+  scene.environment?.dispose();
+  renderer.dispose();
+  return { views: out, far };
+}
+
+function sceneReceipt(root, spec) {
+  root.updateMatrixWorld(true);
+  const ids = new Map();
+  function id(o) {
+    if (!ids.has(o)) ids.set(o, ids.size);
+    return ids.get(o);
+  }
+  const placements = [];
+  for (const anchor of root.children.filter((o) => o.userData.greenwarePlacement)) {
+    const node = anchor.userData.greenwareNode;
+    const meshes = new Set(), geometry = new Set(), rigs = new Set();
+    const slots = Object.create(null);
+    let triangles = 0;
+    for (const top of [anchor, ...root.children.filter((o) => o.userData.greenwareSkinFor === node)]) {
+      top.traverse((o) => {
+        if (o.userData.greenwareMesh !== undefined) meshes.add(o.userData.greenwareMesh);
+        if (!o.isMesh) return;
+        geometry.add(id(o.geometry));
+        triangles += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
+        if (o.isSkinnedMesh) {
+          const bone = o.skeleton.bones[0];
+          if (!bone || anchor.getObjectById(bone.id) !== bone) throw new Error(`Wrong skeleton on ${anchor.name}`);
+          rigs.add(id(bone));
+          const slot = top.userData.greenwareSwapSlot;
+          if (slot) slots[slot.name] = { node: top.userData.greenwareNode, rig: id(bone),
+            mesh: top.userData.greenwareMesh ?? o.userData.greenwareMesh };
+        }
+      });
+    }
+    const m = anchor.matrixWorld.clone().transpose().elements;
+    placements.push({ name: anchor.name, node, meshes: [...meshes], geometry: [...geometry],
+      rigs: [...rigs], slots, triangles, world: [0, 4, 8, 12].map((i) => m.slice(i, i + 4)) });
+  }
+  const pic = picture(root);
+  const comparison = spec ? sheetViews(root, spec) : null;
+  return { receipt: { receipt: "receipt-1", engine: "three", engine_version: `three.js r${THREE.REVISION}`,
+           importer: IMPORTER, asset: root.name, placements, loaded: root.userData.greenwareLoaded,
+           renderer: pic.renderer, picture: "picture.png", skipped: ["full detail only, no gameplay shapes or clips"] },
+           picture: pic.url, spec, sheet: comparison?.views, sheet_light: sheetLight(spec), far: comparison?.far ?? {} };
+}
+
+async function main() {
+  if (q.get("plain")) {
+    const url = new URL(q.get("plain"), bundleUrl).href;
+    const loader = new GLTFLoader();
+    let without;
+    if (q.get("decoder") === "meshopt") {
+      try {
+        await loadGlb(loader, url);
+      } catch (error) {
+        if (!/setMeshoptDecoder/.test(error.message)) throw error;
+        without = error.message;
+      }
+      if (!without) throw new Error("A web copy unexpectedly loaded without its required decoder.");
+      const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js");
+      loader.setMeshoptDecoder(MeshoptDecoder);
+    }
+    const { gltf, loaded } = await loadGlb(loader, url);
+    const d = describe(gltf.scene, 0);
+    const pic = picture(gltf.scene);
+    return { receipt: { plain: !without, ...(without ? { decoder: "MeshoptDecoder", without_decoder: without } : {}),
+                        file: q.get("plain"), ...d, renderer: pic.renderer, loaded: [loaded] },
+             picture: pic.url };
+  }
+  const roles = q.get("roles") ? (await import(q.get("roles"))).default : undefined;
+  const root = await loadBundle(bundleUrl, q.get("sidecar"), { roles });
+  if (root.userData.greenware.greenware === "scene-sidecar-1") {
+    return sceneReceipt(root, q.get("views") ? await (await fetch(q.get("views"))).json() : undefined);
+  }
+  const levels = [], objects = [];
+  const tops = root.children.filter((c) => c.userData.greenwareLevel !== undefined);
+  tops.forEach((level, i) => {
+    const d = describe(level, i);
+    objects.push(d);
+    // level 0's corners are the receipt's own `corners`; every far level carries its own
+    levels.push({ level: i, triangles: d.triangles, materials: d.materials,
+                  ...(i > 0 ? { corners: { ...corners(level), level: i } } : {}) });
+  });
+  const sw = root.isLOD ? switchReceipt(root) : undefined;
+  const pic = picture(root);
+  const g = gameplay(root);
+  const body = skin(root, tops[0]);
+  if (body && tops.length > 1) {
+    body.far = tops.slice(1).map((level, i) => ({level: i + 1, ...skin(root, level)}));
+  }
+  const spec = q.get("views") ? await (await fetch(q.get("views"))).json() : undefined;
+  return {
+    receipt: {
+      receipt: "receipt-1", engine: "three", engine_version: `three.js r${THREE.REVISION}`, importer: IMPORTER,
+      asset: root.name, levels, objects, bounds: objects[0].bounds, corners: corners(tops[0]),
+      two_sided: [...new Set(tops.flatMap(twoSided))].sort(),
+      materials: materials(tops), bound: bound(tops),
+      role_list: Object.fromEntries(Object.entries(roles ?? {}).map(([name, m]) => [name, m.uuid])),
+      part_names: Object.fromEntries((root.userData.greenware.parts || []).map(p => [p.id, p.group])),
+      joints: joints(tops[0]), sockets: sockets(tops[0]),
+      switch: sw, collision: collision(root), gameplay: g, damage: damage(root, tops), skin: body, names: names(root, tops),
+      picture: "picture.png", loaded: root.userData.greenwareLoaded,
+      renderer: pic.renderer, skipped: Object.keys(g.project || {}).sort().map((ns) => `project:${ns}`),
+    },
+    picture: pic.url,
+    ...(() => { const s = spec ? sheetViews(root, spec) : null; return { sheet: s && s.views, far: s ? s.far : {} }; })(),
+    sheet_light: sheetLight(spec),
+    spec,
+  };
+}
+
+main().then((r) => { window.__greenware = r; }, (e) => { window.__greenware = { error: String(e && e.stack || e) }; });
+</script>
+</body>
+</html>
