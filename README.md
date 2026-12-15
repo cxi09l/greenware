@@ -1,7 +1,7 @@
 # Greenware
 
 [![CI](https://github.com/instruktlabs/greenware/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/instruktlabs/greenware/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/greenware)](https://pypi.org/project/greenware/)
+[![PyPI](https://img.shields.io/pypi/v/greenware.svg)](https://pypi.org/project/greenware/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](docs/installation.md)
 [![Apache 2.0 core and GPL 3 or later Blender add-on](https://img.shields.io/badge/license-Apache_2.0_%2B_GPL_3%2B-22654c)](LICENSING.md)
 
