@@ -24,7 +24,7 @@ Change one line in [Aurelian](examples/aurelian/aurelian.gw.py) and a 1,873-metr
 
 Greenware builds a model, a sheet of views and a report from a Python program. Keep the source in Git. Deliver a GLB and the material, joint, collision and attachment data your game needs.
 
-- **Model the relationships.** Widen a bench and its supports, sitting points and collision follow.
+- **Model the relationships.** Change the width of a model and its supports, attachment points and collision can move with it.
 - **Catch a bad edit.** Compare matching cameras, measure gaps or set a triangle budget. If a build misses its budget, the report shows the numbers and the last good bundle stays intact.
 - **Keep the game’s edits.** Try a revision on a placed asset, then save and reopen the project. [See which edits each importer can preserve](docs/engines.md#rehearse-an-update).
 
@@ -37,7 +37,9 @@ python -m pip install greenware
 greenware discover --capabilities
 ```
 
-Then [build a bench](#build-a-bench) or [choose an editor](docs/installation.md#editors-on-each-system). Greenware 0.1.0 includes native wheels for x86-64 Windows and compatible x86-64 Linux systems. On a Mac, pip selects the portable wheel. Mac editor imports and Linux Unity and Unreal imports remain unverified for this release.
+Try Greenware with [any example](docs/example-library.md) or [your own project](docs/authoring.md).
+
+Greenware 0.1.0 includes native wheels for x86-64 Windows and compatible x86-64 Linux systems. On a Mac, pip selects the portable wheel. Mac editor imports and Linux Unity and Unreal imports remain unverified for this release.
 
 You can also [install a local wheel](docs/installation.md#install-one-wheel) or build from a checkout. You can model, rig, preview and export GLBs without Blender or a game editor. Pictures need a working WebGPU graphics driver.
 
@@ -58,7 +60,9 @@ Run `greenware discover --capabilities` to see the Python environment, accelerat
 
 The portable wheel includes the SDK, CLI, MCP server, agent skills, [editable examples](docs/example-library.md) and [engine helpers](docs/engines.md). The [native wheel](docs/native-wheel.md) adds a compiled accelerator.
 
-## Build a bench
+<a id="build-a-bench"></a>
+
+## Optional tutorial · Revising a bench
 
 From a **new, empty project folder**, copy the bench from the installed example library. These commands work in PowerShell 7, zsh and bash.
 
