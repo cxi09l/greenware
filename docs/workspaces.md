@@ -1,13 +1,14 @@
 # Set up, move or repair a workspace
 
-A workspace is a project folder. The source checkout or wheel supplies the tools.
+A workspace is a project folder. Install Greenware with `python -m pip install greenware` in your active environment.
 Keep the editable programs, finished bundles and `.greenware` folder together.
 
 ## Start with a new project
 
-With the checkout's Python environment active, choose an unused folder and your
-agent client. For a project without a specific client, omit `--harness` and use
-`--skills` if you want the local guides.
+Choose one setup. For CLI or Python SDK work with local guides and no MCP launcher, run
+`greenware init --path my-models --skills`. For MCP, choose your client instead.
+Both setups support CLI and SDK calls. If the folder already has MCP settings,
+you can leave them in place and use the CLI directly. Keep the existing folder.
 
 ```sh
 greenware init --path my-models --harness codex --targets three godot
@@ -53,10 +54,14 @@ the new location using the [trust guide](program-trust.md).
 
 ## Source paths
 
-`greenware init` prints the local source under `[tool.uv.sources]` in
-`pyproject.toml`. Paths on the same drive are relative so the two folders can travel
-together. Paths across drives on Windows are absolute. Keep the source checkout or
-the original wheel available. The public package name is reserved.
+After a PyPI install, `greenware init` pins your installed Greenware version in
+`pyproject.toml`. No local wheel or checkout is needed. Run `greenware workspace`
+inside the project to inspect its setup. After updating Greenware, review the report
+before using `greenware workspace --action upgrade` to refresh managed files.
+
+If you installed a local wheel or checkout, the path appears under `[tool.uv.sources]`.
+Paths on the same drive are relative so the two folders can travel together.
+Paths across drives on Windows are absolute.
 
 For a checkout, retain the editable setting.
 
@@ -66,7 +71,7 @@ greenware = { path = "../greenware", editable = true }
 ```
 
 For a wheel, use its actual local filename and omit `editable`. Check the source
-before running `uv sync` in the workspace. Keep the wheel file or checkout available.
+before running `uv sync` in the workspace. Keep the original file or checkout available.
 
 The workspace can use a separate Python environment. Include the extras the model
 and importer need in the existing `[project]` section. For example, a skinned

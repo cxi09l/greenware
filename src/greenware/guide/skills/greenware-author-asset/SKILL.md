@@ -8,7 +8,7 @@ metadata:
 
 # Author a Greenware Asset
 
-Write `programs/<asset>.gw.py`. Its `build(p)` returns `Asset("<asset>")`. Check targets, warnings,
+In `programs/<asset>.gw.py`, `build(p)` returns `Asset("<asset>")`. Check targets, warnings,
 sheet, pictures, sizes, gaps and attachments against the brief. Report what you checked.
 
 ## Check the workspace first
@@ -20,8 +20,7 @@ the command line here. Stop without either route. The answer includes limits and
 ## What to read
 
 Try `discover(kind="example", query="ship")` or `greenware examples --tag showcase`.
-Match the brief's subject and finish. Use a showcase for visual reference, a technique for
-one operation or a component in its parent scene. Read the suggested edit.
+Choose a showcase for style or a technique for one operation.
 `greenware examples --copy example:aurelian --out programs` includes its helpers.
 
 - `GRAMMAR.md` beside this skill, or `discover()`, gives the frame, operations, limits and examples.
@@ -35,6 +34,9 @@ one operation or a component in its parent scene. Read the suggested edit.
   cavities, bevels, bent tubes, soft forms, meshes and far levels.
 
 ## Building and looking
+
+From the workspace root, use `import greenware as gw` and `result = gw.build(program=path, params=values, out=folder)`.
+Inspect `result.bounds` and `result.warnings`. Preview with `gw.picture(bundle=result.bundle, clay=True)`.
 
 Use Python, NumPy, Pillow, `greenware.geom` and local modules.
 `build(program="programs/<asset>.gw.py")` gives triangles, `draw_calls`, bounds, warnings, targets,

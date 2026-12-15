@@ -21,7 +21,7 @@ _built: set[str] = set()  # the source ids this process has built, for when the 
 _RECORD_BYTES = 1_000_000  # about 15,000 builds: past it, the older half is forgotten
 
 
-def remember(source: str) -> None:
+def remember(source: str) -> list[str]:
     _built.add(source)
     _write_down(source)
     if not _written_down(source):
@@ -32,8 +32,12 @@ def remember(source: str) -> None:
             if proof:
                 proof.parent.mkdir(parents=True, exist_ok=True)
                 proof.touch()
+                return []
         except (OSError, ValueError, RuntimeError):
             pass
+        return ["Greenware could not save the local build record under your user account. "
+                "A later check may ask you to review this program again. Check write access to ~/.greenware."]
+    return []
 
 
 def _record() -> Path:
@@ -98,7 +102,8 @@ def _refuse(program: Path, what: str, step: str, others: list[str]) -> Greenware
     named = ", ".join(others[:5]) + (f" and {len(others) - 5} more" if len(others) > 5 else "")
     return GreenwareError(
         "UNTRUSTED_PROGRAM",
-        f"{program.name} is in a bundle that was not built here, and {what} would run it as ordinary Python "
+        f"Greenware cannot verify a local build of {program.name}. A build record may be missing or inaccessible. "
+        f"{what} would run it as ordinary Python "
         "with your rights" + (f". The bundle's folder holds other code too: {named}" if others else ""),
         f"read it first with source(program={place!r}) (on the command line, greenware source --program {place!r})"
         + (", and read the other code as text. " if others else ". ") + step)
@@ -252,7 +257,7 @@ def require_assets(programs: list[Path], trust: bool, what: str) -> None:
     beside = f" and {len(others) - 5} more" if len(others) > 5 else ""
     raise GreenwareError(
         "UNTRUSTED_PROGRAM",
-        f"the scene places {len(names)} programs in bundles that were not built here, and {what} would run them as "
+        f"Greenware cannot verify local builds of {len(names)} scene programs. {what} would run them as "
         f"ordinary Python with your rights: {', '.join(names[:NAMED])}{more}"
         + (f". Their folders hold other code too: {', '.join(others[:5])}{beside}" if others else ""),
         f"read every one of the {len(names)} first, each as source(program={names[0]!r}) reads its first (on the command "

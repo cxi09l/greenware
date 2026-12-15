@@ -39,7 +39,7 @@ greenware discover --capabilities
 
 Try Greenware with [any example](docs/example-library.md) or [your own project](docs/authoring.md).
 
-Greenware 0.1.0 includes native wheels for x86-64 Windows and compatible x86-64 Linux systems. On a Mac, pip selects the portable wheel. Mac editor imports and Linux Unity and Unreal imports remain unverified for this release.
+Greenware supports native wheels for x86-64 Windows and compatible x86-64 Linux systems. On a Mac, pip selects the portable wheel. Mac editor imports and Linux Unity and Unreal imports remain unverified for this release.
 
 You can also [install a local wheel](docs/installation.md#install-one-wheel) or build from a checkout. You can model, rig, preview and export GLBs without Blender or a game editor. Pictures need a working WebGPU graphics driver.
 
@@ -219,7 +219,8 @@ print(report.levels[0]["bounds_m"], report.attachments)
 print(gw.check(bundle=study.bundle, against="out/bench").ok)
 ```
 
-For a fresh agent workspace, choose an unused path and your client.
+For CLI or Python SDK work with local agent skills, run `greenware init --path workshop --skills`.
+For MCP, choose your client instead. This example sets up Codex in a new folder.
 
 ```sh
 greenware init --path workshop --harness codex

@@ -3,7 +3,8 @@
 ## Files and names
 
 The frame (metres, +Z up, front -Y, degrees, grounded on Z = 0) is on the grammar card.
-
+Check the minimum Z in the bounds and a low side view. A tilted first loft segment can
+put the base below ground. On thin trim, limit a box's corner radius to half its shortest side.
 
 - Each program is `programs/<asset>.gw.py`, and its `Asset("<asset>")` takes the file's stem.
 - Asset, group, material, key, bone and attachment names match `^[A-Za-z][A-Za-z0-9_-]{0,63}$`; attachment names
@@ -12,6 +13,9 @@ The frame (metres, +Z up, front -Y, degrees, grounded on Z = 0) is on the gramma
   collide there.
 
 ## Parameters and seeds
+
+Count steps from the minimum. For example, with a minimum of 0.65 m and steps of
+0.02 m, choose 0.85 or 0.87 m as the default. A default of 0.86 m falls between steps.
 
 - An optional top-level `PARAMS = {...}` holds defaults; `build(p)` reads them as attributes (`p.width`, `p.seed`).
 - `pick = streams(p.seed)` gives one stream per feature (`pick("bolts")`, `pick("wear")`), so a new detail never

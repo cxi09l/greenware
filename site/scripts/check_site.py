@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import tomllib
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -136,10 +137,13 @@ def check(browser, url, out, mobile):
         assert find("#name").inner_text()=="Gallery of Tides"
         find("[data-install]").first.click()
         assert find("#setup code").count()>=3
+        version = tomllib.loads((SITE.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+        if os.getenv("GREENWARE_SITE_RELEASED") == "1":
+            assert f"Greenware {version} from PyPI" in find("#install").inner_text()
         installed = find("#setup code").all_text_contents()
         assert len(installed) == find("#setup button[data-command]").count()
         assert installed[2] == ("python -m pip install greenware" if os.getenv("GREENWARE_SITE_RELEASED") == "1"
-                                else "python -m pip install ./wheels/greenware-0.1.0-py3-none-any.whl")
+                                else f"python -m pip install ./wheels/greenware-{version}-py3-none-any.whl")
         snap("01-install")
         page.keyboard.press("Escape")
         find(".intro a[href='#gallery']").click()

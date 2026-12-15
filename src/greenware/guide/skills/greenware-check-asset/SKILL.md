@@ -28,6 +28,8 @@ Copied revisions alone give no permission to run Python. Start received work wit
 toolchain lock. Checking runs Python. For an unfamiliar asset start with `first_look`, which runs no author code.
 Use `greenware trust --bundle FOLDER` to list inputs and imports. If you get `UNTRUSTED_PROGRAM`, use a prepared
 Docker runner or review every file with the owner. Only give `trust=True` with permission to run it locally.
+Even a fresh build can need review if the agent cannot save its local build record.
+Check that build and check use the same user and a writable home. Never automate trust on retry.
 A folder whose sidecar says `failed` (`out/<asset>.failed/`) is a build that missed its targets, kept to be looked
 at: `check` and `matrix` refuse it with `FAILED_BUNDLE`, since only a build that met them is one to hand over.
 

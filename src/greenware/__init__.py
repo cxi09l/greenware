@@ -1,6 +1,6 @@
 """Build revisable 3D game assets and scenes from Python, inspect them and export glTF bundles."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # Cache the empty implementation package before exposing the identically named SDK
 # operation. Later imports of its children then leave the lazy public binding alone.

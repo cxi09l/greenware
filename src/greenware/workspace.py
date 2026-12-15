@@ -184,6 +184,33 @@ def _apply(root, changes):
             raise
 
 
+def _project_issue(root, current, dependency, local, generated):
+    """Do not silently replace a workspace's local source with an index requirement."""
+    if local is not None and not local.exists():
+        return "The installed Greenware wheel or checkout is missing. Restore it before upgrading."
+    if local is None and dependency != f"greenware=={__version__}":
+        return "Cannot identify the installed Greenware release. Check the active Python environment."
+    if current is None or (generated and local is not None):
+        return None
+    try:
+        config = tomllib.loads(current.decode())
+        source = config.get("tool", {}).get("uv", {}).get("sources", {}).get("greenware")
+        if source is not None:
+            if not source.get("path") or not (root / source["path"]).exists():
+                return "Check the local Greenware source in pyproject.toml before syncing."
+            if local is None:
+                return "This project uses a local Greenware source. Run workspace with that installation."
+        elif not generated:
+            deps = config.get("project", {}).get("dependencies", [])
+            if not isinstance(deps, list) or not any(
+                re.fullmatch(r"greenware(?:\[[^]]+\])?==" + re.escape(__version__), dep, re.I) for dep in deps
+            ):
+                return "Check the Greenware dependency in pyproject.toml against the installed version."
+    except (TypeError, AttributeError, ValueError, OSError):
+        return "Repair pyproject.toml with the original project settings."
+    return None
+
+
 def _inspect(root, action, harness):
     raw = _read(root / MARKER)
     marker = _descriptor(raw)
@@ -221,26 +248,25 @@ def _inspect(root, action, harness):
         desired = text.encode("utf-8")
         current = _read(root / name)
         digest = sha256(desired).hexdigest()
-        if name == "pyproject.toml" and (local is None or not local.exists()):
-            issues.append("Use a Greenware installation from an available local wheel or checkout. "
-                          "The public package is reserved.")
+        previous = setup.get("files", {}).get(name)
+        generated = current is not None and sha256(current).hexdigest() == previous
+        if name == "pyproject.toml" and (issue := _project_issue(root, current, dependency, local, generated)):
+            issues.append(issue)
             if current is None:
                 missing.append(name)
             else:
                 kept.append(name)
-            if previous := setup.get("files", {}).get(name):
+            if previous:
                 tracked[name] = previous
             continue
         if current == desired:
             tracked[name] = digest
             continue
-        previous = setup.get("files", {}).get(name)
         if current is None:
             if action == "check":
                 missing.append(name)
                 continue
         else:
-            generated = sha256(current).hexdigest() == previous
             if not generated and name == _CONFIG.get(selected):
                 state = _launcher(current, desired, selected)
                 generated = state == "generated" and not setup
@@ -253,14 +279,6 @@ def _inspect(root, action, harness):
                 kept.append(name)
                 if previous:
                     tracked[name] = previous
-                if name == "pyproject.toml":
-                    try:
-                        config = tomllib.loads(current.decode())
-                        source = config.get("tool", {}).get("uv", {}).get("sources", {}).get("greenware", {})
-                        if not source.get("path") or not (root / source["path"]).exists():
-                            issues.append("Check the local Greenware source in pyproject.toml before syncing.")
-                    except (TypeError, AttributeError, ValueError):
-                        issues.append("Repair pyproject.toml with the original project settings.")
                 continue
             if action != "upgrade":
                 outdated.append(name)

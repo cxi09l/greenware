@@ -244,11 +244,14 @@ if (figure) assert(/fan art of a third-party character/i.test(llms), 'llms.txt m
 const examplesApi = JSON.parse(readText('examples-index.v1.json'))
 const sourceIndex = readExampleIndex()
 assert.equal(examplesApi.schema, 'greenware.examples-index.v1')
+const expectedVersion = readFileSync(new URL('../../pyproject.toml', import.meta.url), 'utf8').match(/^version\s*=\s*"([^"]+)"/m)[1]
+assert.equal(examplesApi.version, expectedVersion)
+if (released()) assert(readText('index.html').includes(`Greenware ${expectedVersion} from PyPI`))
 assert.equal(examplesApi.publisher, 'Instrukt Labs')
 assert.equal(examplesApi.releaseStatus, released() ? 'published' : 'private-preview')
 assert.equal(examplesApi.licensing.blenderAddon, 'GPL-3.0-or-later')
 for (const page of ['index.html', 'code/index.html', 'llms.txt']) {
-  assert(readText(page).includes(released() ? 'python -m pip install greenware' : './wheels/greenware-0.1.0-'), page)
+  assert(readText(page).includes(released() ? 'python -m pip install greenware' : `./wheels/greenware-${expectedVersion}-py3-none-any.whl`), page)
 }
 assert.equal(examplesApi.examples.length, sourceIndex.examples.length, 'examples-index.v1.json count mismatch')
 const cc0Downloads = examplesApi.downloads.filter(d => d.license === 'CC0-1.0')

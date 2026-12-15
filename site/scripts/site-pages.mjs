@@ -14,6 +14,11 @@ import {
   readExampleIndex,
 } from './excerpts.mjs'
 
+// Resolve once at build time. Visitors never need a request to PyPI.
+const project = readFileSync(path.join(SITE_ROOT, '..', 'pyproject.toml'), 'utf8')
+const version = project.match(/^\[project\]\s+name\s*=\s*"greenware"\s+version\s*=\s*"(\d+\.\d+\.\d+)"/m)?.[1]
+if (!version) throw new Error('Expected a Greenware release version in pyproject.toml')
+
 export const REPO_URL = 'https://github.com/instruktlabs/greenware'
 export const REPO_BLOB = `${REPO_URL}/blob/main/`
 export const REPO_TREE = `${REPO_URL}/tree/main/`
@@ -787,7 +792,7 @@ function renderCommandBlock(label, cmd) {
 }
 
 function installCommand(released) {
-  return released ? 'python -m pip install greenware' : 'python -m pip install ./wheels/greenware-0.1.0-py3-none-any.whl'
+  return released ? 'python -m pip install greenware' : `python -m pip install ./wheels/greenware-${version}-py3-none-any.whl`
 }
 
 function renderOsSetupGrid(released) {
@@ -981,7 +986,7 @@ function renderCodeIndexHtml({ released, walkthroughs, index, indexable, figure,
         </div>
         <aside class="status-box" aria-label="Availability and licensing">
           <div class="mono">${released ? 'Open source' : 'Private preview'} · Instrukt Labs</div>
-          <p>${released ? 'Install Greenware from PyPI or work from the source on GitHub. Build and preview assets without a game engine.' : 'Greenware is in private preview. The public package name is reserved and repository links require private access until public release. Run the walkthrough commands with a supplied wheel or trusted checkout.'}</p>
+          <p>${released ? `Install Greenware ${version} from PyPI or work from the source on GitHub. Build and preview assets without a game engine.` : 'Greenware is in private preview. The public package name is reserved and repository links require private access until public release. Run the walkthrough commands with a supplied wheel or trusted checkout.'}</p>
           <ul>
             <li><strong>Core &amp; Python examples:</strong> Apache-2.0</li>
             <li><strong>Optional Blender add-on:</strong> GPL-3.0-or-later</li>
@@ -1006,7 +1011,7 @@ function renderCodeIndexHtml({ released, walkthroughs, index, indexable, figure,
         <div class="section-intro">
           <div class="overline">Windows · macOS · Linux</div>
           <h2 id="setup-local-title">Run any example <em>on your system.</em></h2>
-          <p>Use standard CPython 3.11 or later, a fresh virtual environment and ${released ? 'Greenware from PyPI' : 'your supplied preview wheel (the public package name is reserved)'}. On Apple silicon, choose the macOS arm64 wheel for native acceleration.</p>
+          <p>Use standard CPython 3.11 or later, a fresh virtual environment and ${released ? 'Greenware from PyPI' : 'your supplied preview wheel (the public package name is reserved)'}. On macOS, pip selects the portable wheel.</p>
         </div>
         ${renderOsSetupGrid(released)}
         <h3 class="subhead">Game editor availability by operating system</h3>
@@ -1412,7 +1417,7 @@ function renderCodeIndexMarkdown({ released, walkthroughs, index, figure }) {
     '## Platform Notes',
     '',
     '- Greenware runs on Windows, macOS and Linux using the same Python source, CLI and project format.',
-    '- Native wheels were tested on x86-64 Windows and Linux and on Apple silicon Macs. Intel Macs remain unverified.',
+    '- Native wheels cover x86-64 Windows and compatible x86-64 Linux systems. On macOS, pip selects the portable wheel.',
     '- Roblox Studio runs on Windows and macOS only (not Linux). s&box editor checks are Windows-verified (not macOS); static ModelDoc export (`greenware importers --sbox <bundle>`) needs no editor.',
     '',
   )
@@ -1495,8 +1500,8 @@ export function buildLlmsTxt({ released, walkthroughs, index, figure }) {
     '## Status and Setup',
     '',
     released ? '- Open source. The core uses Apache-2.0. The optional Blender add-on uses GPL-3.0-or-later.' : '- Release status: private preview. The public PyPI package name is reserved and public index installation is not live yet. Repository links require private access until public launch.',
-    released ? '- Install from PyPI (`python -m pip install greenware`).' : '- Install from a supplied wheel (`python -m pip install ./wheels/greenware-0.1.0-py3-none-any.whl`) or a trusted checkout (`uv sync --locked --python 3.13 --all-extras --all-groups`).',
-    '- Platforms: Windows, macOS and Linux use the same Python source, CLI and workspace layout. Native wheels were tested on x86-64 Windows and Linux and on Apple silicon Macs. Intel Macs remain unverified.',
+    released ? '- Greenware ' + version + ' on PyPI (`python -m pip install greenware`).' : '- Install from a supplied wheel (`' + installCommand(false) + '`) or a trusted checkout (`uv sync --locked --python 3.13 --all-extras --all-groups`).',
+    '- Platforms: Windows, macOS and Linux use the same Python source, CLI and workspace layout. Native wheels cover x86-64 Windows and compatible x86-64 Linux systems. On macOS, pip selects the portable wheel.',
     '- Editor caveats: three.js, Godot, Blender, Unity and Unreal support Windows, macOS and Linux (vendor requirements apply; macOS imports are pending verification). Roblox Studio runs on Windows and macOS only (not Linux). s&box editor compile checks are Windows-verified (not macOS), while static ModelDoc export (`greenware importers --sbox <bundle>`) needs no editor.',
     '',
     '## Licensing and Fan-Art Notice',
@@ -1581,6 +1586,7 @@ export function buildExamplesIndexJson({ released, walkthroughs, index, models, 
       schema: 'greenware.examples-index.v1',
       origin: ORIGIN,
       publisher: 'Instrukt Labs',
+      version,
       releaseStatus: released ? 'published' : 'private-preview',
       installNote:
         released ? installCommand(true) : 'Public PyPI package name is reserved; public index installation is not live yet. Install from a supplied wheel or trusted checkout.',
@@ -1604,7 +1610,7 @@ export function buildExamplesIndexJson({ released, walkthroughs, index, models, 
         supportedOs: ['Windows', 'macOS', 'Linux'],
         verifiedInstallHosts: ['Windows (x86-64)', 'Linux (x86-64)', 'macOS (arm64)'],
         pendingHostVerification: ['macOS (Intel)'],
-        note: 'Greenware uses the same Python source, CLI and workspace layout on Windows, macOS and Linux. On Apple silicon, choose the macOS arm64 wheel for native acceleration.',
+        note: 'Greenware uses the same Python source, CLI and workspace layout on Windows, macOS and Linux. On macOS, pip selects the portable wheel.',
         editors: PLATFORM_MATRIX,
       },
       walkthroughs: walkthroughs.map(w => ({
@@ -1864,7 +1870,7 @@ export function enrichHomeHtml(html, { released = false, indexable, figure = tru
   return html
     .replace('<!--INSTALL_STATUS-->', released ? 'Open source' : 'Local preview')
     .replace('<!--INSTALL_NOTE-->', released
-      ? 'Install Greenware from PyPI. The native renderer works without Blender or a game engine.'
+      ? `Install Greenware ${version} from PyPI. The native renderer works without Blender or a game engine.`
       : 'Greenware is in private preview. These steps use a supplied wheel. The public package name is reserved.')
     .replace('<!--HEAD_SEO-->', headInject)
     .replace('<!--STATIC_HERO_COUNTER-->', staticHeroCounter)

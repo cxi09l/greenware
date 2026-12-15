@@ -728,11 +728,11 @@ def build_scene(ran: Ran, out: str, *, merge: str, trust: bool, times: dict | No
     kept = _write(folder, record.scene, files, drawn)
     if not run.isolated:
         revisions.store(original, ran.text, run.recipe, run.covered, history=history)
-    if not run.received:
-        trusted.remember(record.source)  # the scene's alone: its assets were not built on their own here
     times["writing"] = perf_counter() - started
     rows = [SceneAssetReport(**asset_row(a)) for a in side["assets"]]
     warnings = [missed_target(row, side) for row in checked if not row["passed"]]
+    if not run.received:
+        warnings += trusted.remember(record.source)  # only the scene was built here
     if ran.execution is not None:
         from greenware.ops.permissions import after_build
         warnings += after_build(ran.execution)

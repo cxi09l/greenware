@@ -100,7 +100,7 @@ def guide_text(skill_roots: list[str], skills: list[tuple[str, str]], python: st
         *_targets_lines(),
         f"The grammar card, `{skill_roots[0]}/{CARD}`, or `discover` with no arguments, is one page with the frame, a",
         "program, and every signature. For one entry, try `discover(query=\"attachment point\")`, then",
-        "`discover(ids=[\"api:attach\"])`; the `greenware` package's own files are Python you may read. If skill files",
+        "`discover(ids=[\"api:attach\"])`. Start with these public contracts. If skill files",
         "cannot be read, ask for `discover(ids=[\"guide:program-contract\", \"guide:review-and-measures\"])`.",
         "",
         "## The loop",
@@ -110,7 +110,8 @@ def guide_text(skill_roots: list[str], skills: list[tuple[str, str]], python: st
         "Use `sheet` on the CLI for far levels and `measure` for sizes and gaps. Before delivery, `check` rebuilds",
         "and compares. Use `matrix` to verify imports in the target engines.",
         "",
-        "Follow a refusal's `next:` line and retry. If the advice fails, is missing or contradicts the card, or",
+        "For `UNTRUSTED_PROGRAM`, review the source with the owner before allowing execution.",
+        "Follow a refusal's `next:` line. If the advice fails, is missing or contradicts the card, or",
         "pictures and measures disagree, record your steps and results in `notes.md` in `.greenware/`.",
         "Then tell the user and try another route if possible. Nothing is sent anywhere.",
         "",
@@ -173,7 +174,7 @@ def _guide_recovery(root: Path, harness: str | None) -> str:
 
 
 def _greenware_source() -> tuple[str, Path | None]:
-    """A local checkout or wheel stays local. The public index currently holds only a placeholder."""
+    """Retain local sources and pin index installs to the running release."""
     import json
     from importlib import metadata
     from urllib.parse import urlsplit
@@ -435,8 +436,11 @@ def _setup(harness, skills, files):
 @operation("init", mcp=False)  # the owner runs it, from the command line or the SDK
 def init(path: str = ".", harness: str | None = None, name: str | None = None,
          skills: bool | None = None, targets: list[str] | None = None) -> InitResult:
-    """Make a workspace: a uv project with programs/, out/ and .greenware/, and, with a harness, the
-    configuration that starts the greenware MCP server and installs Greenware's packaged Agent Skills.
+    """Create a project with programs/, out/ and .greenware/.
+
+    For CLI or Python SDK use, run greenware init --path studio --skills.
+    For MCP, use --harness with your client name instead. This also installs the skills.
+    You can still use the CLI in an MCP project without starting the server.
     With the skills it writes AGENTS.md, a short guide for the agent that arrives in the folder (and, for Claude
     Code, a CLAUDE.md that imports it). Never overwrites anything: a guide file already there is left as it is,
     and the answer's not_written says why.

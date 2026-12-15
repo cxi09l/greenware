@@ -659,7 +659,7 @@ def build(program: str, params: dict | None = None, out: str = "out", text: str 
     if ran.execution is None or not ran.execution.isolated:
         revisions.store(resolve(program), program_text, recipe, inputs, history=ledger)
     if ran.execution is None:
-        trusted.remember(recipe["source"])
+        notes += trusted.remember(recipe["source"])
     history_name, files, files_left = report_files(record.asset, write_bundle(bundle, out_dir), measures._whole)
     if ran.execution is not None:
         from greenware.ops.permissions import after_build

@@ -188,15 +188,18 @@ test('launch copy is explicit, independent of robots, and consistent without scr
   assert.equal(released({ GREENWARE_SITE_INDEX: '1' }), false)
   assert.equal(released({ GREENWARE_SITE_RELEASED: '1' }), true)
   assert.throws(() => released({ GREENWARE_SITE_RELEASED: 'yes' }), /must be 0 or 1/)
+  const expectedVersion = readFileSync(new URL('../../pyproject.toml', import.meta.url), 'utf8').match(/^version\s*=\s*"([^"]+)"/m)[1]
   const raw = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
   for (const live of [false, true]) {
     const settings = { released: live, indexable: false, figure: true, cssFiles: ['/test.css'], jsFile: '/test.js' }
     const home = enrichHomeHtml(raw, settings)
     const { files } = generateStaticAssets(settings)
     for (const page of [home,files.get('code/index.html'),files.get('llms.txt')]) {
-      assert(page.includes(live ? 'python -m pip install greenware' : './wheels/greenware-0.1.0-'))
+      assert(page.includes(live ? 'python -m pip install greenware' : `./wheels/greenware-${expectedVersion}-py3-none-any.whl`))
     }
     assert.equal(files.get('robots.txt'), 'User-agent: *\nDisallow: /\n')
+    assert.equal(JSON.parse(files.get('examples-index.v1.json')).version, expectedVersion)
+    if (live) assert(home.includes(`Greenware ${expectedVersion} from PyPI`))
     assert.equal(JSON.parse(files.get('examples-index.v1.json')).releaseStatus, live ? 'published' : 'private-preview')
     if (live) for (const text of [home, ...files.values()]) {
       assert.doesNotMatch(text, /private[- ]preview|supplied (?:preview |portable )?wheel|package name is reserved|private (?:repository )?access|greenware-0\.0\.0/i)
