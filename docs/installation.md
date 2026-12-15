@@ -6,14 +6,15 @@ Choose a **wheel** to make models in a new project or a **[checkout](#work-from-
 
 ## Install one wheel
 
-Get the approved wheel from your local distribution. Keep it in a folder called `wheels` beside your project. Use the actual filename if your build has a different version. Give pip a file path so a new workspace can record which package you installed.
+After [activating a virtual environment](#create-a-virtual-environment), run `python -m pip install greenware` and [check the installation](#check-the-installation). On macOS, pip selects the portable wheel for 0.1.0. The Intel Mac and macOS editor checks are still pending.
+
+For a local install, keep the wheel in a folder called `wheels` beside your project. Use the actual filename if your build has a different version. Give pip a file path so a new workspace can record which package you installed.
 
 | Filename ends in | Use it for |
 | --- | --- |
 | `py3-none-any.whl` | Python implementations on platforms supported by the runtime dependencies |
 | `cp311-abi3-win_amd64.whl` | Native acceleration on x86-64 Windows with standard CPython 3.11 or later |
 | A compatible `cp311-abi3` Linux tag | Native acceleration on the Linux architecture and runtime named by the tag |
-| `cp311-abi3-macosx_11_0_arm64.whl` | Native acceleration on Apple silicon with standard CPython 3.11 or later |
 
 ### Create a virtual environment
 
@@ -54,7 +55,7 @@ For a native install, use the wheel whose tag matches your system in the fresh e
 python -m pip install ./wheels/greenware-0.1.0-cp311-abi3-win_amd64.whl
 ```
 
-On Linux, use the `cp311-abi3-manylinux_…` wheel built for your architecture. On Apple silicon, choose the macOS arm64 wheel. See [platform verification](native-wheel.md#platform-verification) for tested versions.
+On Linux, use the `cp311-abi3-manylinux_…` wheel built for your architecture. On Apple silicon, use the portable wheel or [build the accelerator locally](native-wheel.md#build-and-install). See [platform verification](native-wheel.md#platform-verification) for tested versions.
 
 Both wheels use the same package name and version. Pip can skip a switch from one to the other as “already installed”. Use separate environments for a comparison, or [switch an existing install](#switch-an-existing-install). Set `GREENWARE_NATIVE=0` for one process to test the Python algorithms in a native install.
 

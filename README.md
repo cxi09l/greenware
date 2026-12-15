@@ -1,5 +1,12 @@
 # Greenware
 
+[![CI](https://github.com/instruktlabs/greenware/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/instruktlabs/greenware/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/greenware)](https://pypi.org/project/greenware/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](docs/installation.md)
+[![Apache 2.0 core and GPL 3 or later Blender add-on](https://img.shields.io/badge/license-Apache_2.0_%2B_GPL_3%2B-22654c)](LICENSING.md)
+
+[Explore the gallery](https://greenware.dev) · [Documentation](docs/README.md) · [Examples](docs/example-library.md) · [Engine support](docs/installation.md#editors-on-each-system)
+
 **Build 3D game assets in Python. Revise them after they’re in the game.**
 
 Change one line in [Aurelian](examples/aurelian/aurelian.gw.py) and a 1,873-metre ship gets a new silhouette. Set `arches = 3` instead of `arches = 6`. The supports spread out, their feet refit the curved deck and the two sides still match. Your teammate can review the entire edit in a diff.
@@ -23,7 +30,16 @@ Greenware builds a model, a sheet of views and a report from a Python program. K
 
 ## Start locally
 
-For **Greenware 0.1.0**, [install a local wheel](docs/installation.md#install-one-wheel) or build from a checkout. You can model, rig, preview and export GLBs without Blender or a game editor. Pictures need a working WebGPU graphics driver.
+On Windows, macOS or Linux, [create a virtual environment](docs/installation.md#create-a-virtual-environment) with Python 3.11 or later, activate it and run
+
+```sh
+python -m pip install greenware
+greenware discover --capabilities
+```
+
+Then [build a bench](#build-a-bench) or [choose an editor](docs/installation.md#editors-on-each-system). Greenware 0.1.0 includes native wheels for x86-64 Windows and compatible x86-64 Linux systems. On a Mac, pip selects the portable wheel. Mac editor imports and Linux Unity and Unreal imports remain unverified for this release.
+
+You can also [install a local wheel](docs/installation.md#install-one-wheel) or build from a checkout. You can model, rig, preview and export GLBs without Blender or a game editor. Pictures need a working WebGPU graphics driver.
 
 For a checkout, [install uv](docs/installation.md#work-from-a-clone) and Node with npm. From the repository root on **Windows, macOS or Linux**, run
 
@@ -38,7 +54,7 @@ Activate the environment in your terminal. Keep it active as you change director
 | --- | --- | --- |
 | `. ./.venv/Scripts/Activate.ps1` | `source .venv/bin/activate` | `source .venv/bin/activate` |
 
-Run `greenware discover --capabilities` to see the Python environment, accelerator and available readers. We’ve tested native wheels on x86-64 Windows and Linux and on Apple silicon Macs. Intel Macs remain unverified. For matching automatic UV layouts across machines, follow the [xatlas build guide](docs/uv-portability.md). See [platform verification](docs/native-wheel.md#platform-verification) and [editor support](docs/installation.md#editors-on-each-system).
+Run `greenware discover --capabilities` to see the Python environment, accelerator and available readers. Earlier native builds also passed checks on Apple silicon. Intel Macs remain unverified. For matching automatic UV layouts across machines, follow the [xatlas build guide](docs/uv-portability.md). See [platform verification](docs/native-wheel.md#platform-verification) and [editor support](docs/installation.md#editors-on-each-system).
 
 The portable wheel includes the SDK, CLI, MCP server, agent skills, [editable examples](docs/example-library.md) and [engine helpers](docs/engines.md). The [native wheel](docs/native-wheel.md) adds a compiled accelerator.
 
