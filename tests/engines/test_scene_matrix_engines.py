@@ -10,7 +10,7 @@ import pytest
 from engines.common import keep
 from helpers import three_ways as tw
 
-pytestmark = pytest.mark.engine
+pytestmark = [pytest.mark.engine, pytest.mark.cold_editors]
 TESTS = Path(__file__).resolve().parents[1]
 ENGINES = [pytest.param("three", marks=pytest.mark.three), pytest.param("blender", marks=pytest.mark.blender)]
 

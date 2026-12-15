@@ -53,6 +53,10 @@ py="$PWD/.venv/bin/python"
 
 Engine tests run alone. For Blender, remove `--shared` and replace `tests/test_example_library.py` with `-m "engine and blender"`. Maintainers handle the full integration run and the required engine checks.
 
+The Windows engine stage reuses Unreal for asset checks, starting a fresh preview world for each import. Saved scenes, project changes and tests that need a new process still get cold starts. Set `GREENWARE_WARM_EDITORS=0` to diagnose a difference. Ordinary `greenware matrix` calls always start cold.
+
+For local comparisons, run `scripts/warm_equivalence.py` under the exclusive drawing lock. Use `--engines unreal three blender` with a fresh `--out` folder. The report retains raw receipts and images. Chrome creates fresh object IDs, so compare their one-to-one references within each import. Blender writes render times into PNG headers, so compare the decoded pixels exactly. The Chrome and Blender paths are opt-in through `GREENWARE_WARM_ENGINES=unreal,three,blender`. Blender starts a fresh process ahead of each job to preserve its object IDs. Unity and Godot still start cold.
+
 ## Ask a question
 
 Open an issue to ask a question, or to discuss a larger change before you start on it. Say which system and editor you use.

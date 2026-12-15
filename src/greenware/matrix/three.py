@@ -104,7 +104,30 @@ def _playwright():
     return sync_playwright
 
 
-def run_three(chrome: Path, bundle: Path, out: Path, importers: Path, log: list[str]) -> None:
+LAUNCH_ARGS = ["--use-angle=default", "--enable-gpu"]
+VIEWPORT = {"width": 512, "height": 512}
+
+
+def _pages(page, base: str, sidecar: str, level0: str, views: str, log: list[str]) -> tuple[dict, dict]:
+    page.on("console", lambda m: log.append(f"console {m.type}: {m.text}"))
+    page.on("pageerror", lambda e: log.append(f"page error: {e}"))
+    imported = _load(page, f"{base}&sidecar={sidecar}{views}")
+    plain = _load(page, f"{base}&plain={level0}")
+    return imported, plain
+
+
+def _in_fresh_context(browser, **asked) -> tuple[dict, dict]:
+    """A warm browser's job: its own context, as browser.new_page makes for a cold one, so no cache or page state
+    passes from one bundle to the next. A fresh server port per job (serve) keeps each URL new too."""
+    context = browser.new_context(viewport=VIEWPORT)
+    try:
+        return _pages(context.new_page(), **asked)
+    finally:
+        context.close()
+
+
+def run_three(chrome: Path, bundle: Path, out: Path, importers: Path, log: list[str], session=None) -> None:
+    """`session`: a warm browser of the engine test stage (matrix/warm.py), or None for a browser of this run's own."""
     sync_playwright = _playwright()
 
     (sidecar,) = bundle.glob("*.gw.json")
@@ -120,20 +143,19 @@ def run_three(chrome: Path, bundle: Path, out: Path, importers: Path, log: list[
     base = f"http://127.0.0.1:{port}/repo/importers/greenware-three/receipt.html?bundle=/bundle/"
     if side.get("compression") == "meshopt":
         base += "&decoder=meshopt"
+    views = "&views=/out/sheet-views.json" if (out / "sheet-views.json").is_file() else ""
     try:
-        with sync_playwright() as p:
-            # If headless Chrome cannot reach the GPU, run a headed browser on a
-            # hidden display (GREENWARE_BROWSER_HEADED=1, under webgpu-run).
-            headed = os.environ.get("GREENWARE_BROWSER_HEADED") == "1"
-            browser = p.chromium.launch(executable_path=str(chrome), headless=not headed,
-                                        args=["--use-angle=default", "--enable-gpu"])
-            page = browser.new_page(viewport={"width": 512, "height": 512})
-            page.on("console", lambda m: log.append(f"console {m.type}: {m.text}"))
-            page.on("pageerror", lambda e: log.append(f"page error: {e}"))
-            views = "&views=/out/sheet-views.json" if (out / "sheet-views.json").is_file() else ""
-            imported = _load(page, f"{base}&sidecar={sidecar.name}{views}")
-            plain = _load(page, f"{base}&plain={level0}")
-            browser.close()
+        if session is not None:
+            imported, plain = session.call(partial(_in_fresh_context, base=base, sidecar=sidecar.name, level0=level0,
+                                                   views=views, log=log), log)
+        else:
+            with sync_playwright() as p:
+                # If headless Chrome cannot reach the GPU, run a headed browser on a
+                # hidden display (GREENWARE_BROWSER_HEADED=1, under webgpu-run).
+                headed = os.environ.get("GREENWARE_BROWSER_HEADED") == "1"
+                browser = p.chromium.launch(executable_path=str(chrome), headless=not headed, args=LAUNCH_ARGS)
+                imported, plain = _pages(browser.new_page(viewport=VIEWPORT), base, sidecar.name, level0, views, log)
+                browser.close()
     finally:
         server.shutdown()
     (out / "picture.png").write_bytes(_png(imported["picture"]))

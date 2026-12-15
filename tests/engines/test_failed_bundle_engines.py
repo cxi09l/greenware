@@ -22,6 +22,8 @@ from helpers.three_ways import sdk
 
 from engines.common import keep
 
+pytestmark = pytest.mark.cold_editors  # failed bundles, each in a cold editor
+
 ROOT = Path(__file__).resolve().parents[2]
 MISSED = "level 0: 12 triangles, budget 11"
 PROGRAM = """from greenware import Asset, box

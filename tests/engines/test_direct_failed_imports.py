@@ -13,7 +13,7 @@ from engines.common import keep
 from engines.test_failed_bundle_engines import _bundles, _refusal, MISSED
 from greenware.matrix.engines import engine_path
 
-pytestmark = pytest.mark.engine
+pytestmark = [pytest.mark.engine, pytest.mark.cold_editors]
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 IMPORTERS = ROOT / "importers"

@@ -8,7 +8,7 @@ import pytest
 from engines.common import keep
 from helpers import three_ways as tw
 
-pytestmark = [pytest.mark.engine, pytest.mark.unreal]
+pytestmark = [pytest.mark.engine, pytest.mark.unreal, pytest.mark.cold_editors]
 
 
 def _verify(program, case, route=tw.sdk):

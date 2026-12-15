@@ -17,7 +17,7 @@ from greenware.ops.build import build
 from engines.common import keep
 
 ROOT = Path(__file__).resolve().parents[2]
-pytestmark = [pytest.mark.engine, pytest.mark.unreal]
+pytestmark = [pytest.mark.engine, pytest.mark.unreal, pytest.mark.cold_editors]
 
 
 def inspect_pictures(run, names):

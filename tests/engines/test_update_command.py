@@ -13,7 +13,7 @@ from greenware.matrix.engines import engine_path
 from greenware.matrix.run import UPROJECT
 
 ROOT = Path(__file__).resolve().parents[2]
-pytestmark = pytest.mark.engine
+pytestmark = [pytest.mark.engine, pytest.mark.cold_editors]
 
 
 @pytest.mark.blender
