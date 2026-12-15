@@ -1,10 +1,8 @@
 # Greenware guides
 
-Build [the trail bench](../README.md#build-a-bench) first. It has a short program, two
-attachment points and three distance levels. Change the width, compare the silhouette,
-then take the model through one real importer. The [example library](example-library.md) ships in both the checkout
-and local wheels. Use a finished scene for visual direction, a focused example to
-learn an operation, or one component to study its role in a larger scene.
+[Try Greenware](installation.md) with your own project or choose a starting point from the [example library](example-library.md). The examples come with both the Python package and the source checkout.
+
+Explore a finished scene, study one component or follow the [optional revision tutorial](../README.md#build-a-bench).
 
 ## Choose the next task
 

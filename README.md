@@ -246,4 +246,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, focused checks and how 
 
 Greenware’s core and Python examples use [Apache 2.0](LICENSE). The optional [Blender add-on](LICENSING.md#blender-add-on) uses GPL-3.0-or-later. The original [showcase assets](LICENSING.md#showcase-art) are [CC0](CC0-1.0.txt). You can use them in a commercial game without credit. The Pump Vault character is fan art of a third-party character, not affiliated with or endorsed by its owner, and is excluded from these grants. Supplied references and brand marks are excluded too. See [licensing and third-party notices](LICENSING.md) before redistributing a bundle.
 
-Greenware is a private preview from **Instrukt Labs**.
+Made by [Instrukt Labs](https://github.com/instruktlabs).
