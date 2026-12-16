@@ -554,6 +554,8 @@ def app():
     a.command(_command(Op("trust", trust)), name="trust")
     a.command(_command(Op("packages", packages)), name="packages")
     from greenware.workspace import maintain, stamp
+    from greenware.ops.doctor import doctor
+    a.command(_command(Op("doctor", doctor, mcp=False)), name="doctor")
     a.command(_command(Op("workspace", maintain)), name="workspace")
     a.command(_command(Op("stamp", stamp)), name="stamp")
     from greenware.examples.cli import examples

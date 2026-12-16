@@ -5,6 +5,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field, PrivateAttr
 
 from greenware.ops.scene_ops import SceneMeasureResult
+from greenware.ops.brief import Brief, measurements
 from greenware.ops.table import operation
 
 
@@ -314,7 +315,7 @@ class MeasureResult(BaseModel):
 @operation("measure")
 def measure(bundle: str, gap: list[str] | None = None, level: int = 0,
             detail: str = "summary", gaps: list[str] | None = None,
-            contacts: bool = False) -> MeasureResult | SceneMeasureResult:
+            contacts: bool = False, brief: bool = False) -> MeasureResult | SceneMeasureResult | Brief:
     """Measure the stored mesh at rest, or the gap between two parts, in metres.
 
     Without a gap it answers, beside each level's measures: each group's bounds; each attachment point's place
@@ -333,11 +334,17 @@ def measure(bundle: str, gap: list[str] | None = None, level: int = 0,
         contacts: show separate sets of parts at rest, including unparented parts. One part counts once.
             Surface gaps up to 0.01 mm count as contact. Ask for detail full for every set and part ID.
         level: the level of a gap or contact query, starting at zero.
+        brief: return compact counts and whole samples, with failed targets first.
         detail: summary (the build report's: counts, and open parts by group; the crossing parts, attachment
             points and groups that fit its share of characters, with how many were left out) or full (every
             part's closure, the silhouettes, the 1.2 m strip cover bands, and every row with every field; it has
             no size limit, and leads with its size).
     """
+    result = _measure(bundle, gap, level, detail, gaps, contacts)
+    return measurements(result.model_dump()) if brief else result
+
+
+def _measure(bundle, gap, level, detail, gaps, contacts) -> MeasureResult | SceneMeasureResult:
     from greenware.bundle.read import open_bundle
     from greenware.bundle.storage import bad_bundle, relative_file
     from greenware.errors import GreenwareError

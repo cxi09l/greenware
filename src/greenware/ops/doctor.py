@@ -1,0 +1,121 @@
+"""Local environment checks. Never run a program found on PATH to identify it."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import sysconfig
+
+from pydantic import BaseModel
+
+from greenware.errors import GreenwareError
+
+
+class ClientReport(BaseModel):
+    ok: bool
+    version: str
+    interpreter: str
+    package: str
+    launcher: str | None
+    python: str
+    system: str
+    workspace: str | None
+    engines: dict[str, bool]
+    smoke: dict | None
+    issues: list[str]
+
+    def text(self) -> str:
+        available = ", ".join(k for k, v in self.engines.items() if v)
+        lines = [f"Greenware {self.version}  {self.system}  Python {self.python}",
+                 f"Python     {self.interpreter}", f"Package    {self.package}",
+                 f"Launcher   {self.launcher or 'not on PATH'}",
+                 f"Workspace  {self.workspace or 'none'}",
+                 f"Readers    {available or 'none detected'} (optional)"]
+        if self.smoke:
+            w, h = self.smoke["preview"]
+            lines.append(f"Verified   CLI and Python discovery, GLB rebuild and {w} x {h} preview")
+        if self.ok:
+            lines.append("Client checks passed." if self.smoke else
+                         "Environment checks passed. Try greenware doctor --smoke to verify a build.")
+        return "\n".join(lines + [f"next: {x}" for x in self.issues])
+
+
+def _smoke(version: str) -> dict:
+    from PIL import Image
+    from greenware.scratch import scratch_directory
+
+    # Use a fresh directory and the current interpreter. Never load an existing user's program.
+    with scratch_directory("gw-doctor-") as area:
+        env = {**os.environ, "GREENWARE_BUILT_LIST": str(area / "state" / "built.txt"),
+               "PYTHONUTF8": "1"}
+        def run(*args):
+            proc = subprocess.run([sys.executable, "-P", "-m", "greenware", *args, "--json"],
+                                  env=env, cwd=area, capture_output=True, text=True,
+                                  encoding="utf8", errors="replace", timeout=120)
+            try:
+                data = json.loads(proc.stdout)
+            except ValueError:
+                raise ValueError(f"Cannot run {args[0]} with this Python. "
+                                 "Verify python -m greenware discover --capabilities outside the checkout.") from None
+            if proc.returncode or data.get("ok") is False:
+                reason = data.get("error") or data
+                raise ValueError(f"{args[0]} failed. {reason.get('message', '')} "
+                                 f"{reason.get('next', 'Run that step separately for details.')}")
+            return data
+
+        if run("discover", "--capabilities")["capabilities"]["greenware"] != version:
+            raise ValueError("The child process imported another version. Check PYTHONPATH and the active environment.")
+        (area / "probe.gw.py").write_text(
+            'from greenware import Asset, box\n\nPARAMS = {}\n\n'
+            'def build(p):\n    asset = Asset("probe")\n'
+            '    asset.part(box(0.4, 0.3, 0.2), group="body", material="wood", at=(0, 0, 0.1))\n'
+            '    return asset\n', encoding="utf8")
+        run("build", "--program", "probe.gw.py", "--out", "out")
+        report = run("check", "--bundle", "out/probe")
+        folder = area / "out" / "probe"
+        with (folder / "probe.glb").open("rb") as stream:
+            if stream.read(4) != b"glTF" or not report.get("ok"):
+                raise ValueError("The test GLB did not verify. Run greenware check on a fresh bundle.")
+        with Image.open(folder / "sheet.png") as sheet:
+            sheet.load()
+            return {"verified": True, "preview": list(sheet.size)}
+
+
+def doctor(smoke: bool = False) -> ClientReport:
+    """Check this Python, Greenware install, workspace, build record storage and optional readers.
+
+    Args:
+        smoke: also run CLI discovery and build, verify and inspect a temporary example using this interpreter.
+    """
+    import greenware
+    from greenware.guide.catalog import capabilities_report
+    from greenware.ops.trust import probe_record
+
+    info = capabilities_report()
+    launcher = shutil.which("greenware")
+    issues = []
+    if launcher is None:
+        issues.append("The launcher is missing from PATH. Use python -m greenware or activate the environment.")
+    elif Path(launcher).absolute().parent.resolve() != Path(sysconfig.get_path("scripts")).resolve():
+        issues.append("The launcher is in a different scripts directory. Check PATH or use python -m greenware.")
+    if problem := probe_record():
+        issues.append(problem)
+    result = None
+    if smoke:
+        try:
+            result = _smoke(greenware.__version__)
+        except GreenwareError as exc:
+            issues.append(f"{exc.message} {exc.next}")
+        except subprocess.TimeoutExpired:
+            issues.append("The test timed out. Check the graphics device and retry the build separately.")
+        except (OSError, ValueError, KeyError) as exc:
+            issues.append(f"Scratch check failed. {exc}")
+    return ClientReport(ok=not issues, version=greenware.__version__, interpreter=sys.executable,
+                        package=str(Path(greenware.__file__).parent), launcher=launcher,
+                        python=platform.python_version(), system=f"{platform.system()} {platform.machine()}",
+                        workspace=info["workspace"]["root"], engines=info["engines"],
+                        smoke=result, issues=issues)

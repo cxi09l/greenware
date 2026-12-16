@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from greenware.errors import GreenwareError
+from greenware.ops.brief import Brief, discovery
 from greenware.ops.table import operation
 
 
@@ -134,7 +135,8 @@ def discover(
     tag: str | None = None,
     capabilities: bool = False,
     limit: int = 12,
-) -> DiscoverResult:
+    brief: bool = False,
+) -> DiscoverResult | Brief:
     """Discover part kinds, Asset APIs, greenware.geom helpers, construction techniques, and runtime capabilities.
 
     Choose one mode: omit all flags for the grammar card; pass query (or kind/tag) to search; pass ids for
@@ -159,7 +161,13 @@ def discover(
         capabilities: return live runtime facts, the version and workspace root, limits, available packages, and
             skills.
         limit: maximum search matches to return (1 to 12; 12 when not given).
+        brief: return a compact index with counts and whole samples, omitting detailed contracts.
     """
+    result = _discover(query, ids, kind, tag, capabilities, limit)
+    return discovery(result) if brief else result
+
+
+def _discover(query, ids, kind, tag, capabilities, limit) -> DiscoverResult:
     from greenware.guide.catalog import (
         ENTRY_KINDS,
         MAX_DETAIL_IDS,
