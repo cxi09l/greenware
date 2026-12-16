@@ -429,3 +429,44 @@ socket rules accept a grid spacing (`step`), an expected coordinate (`at`) or bo
 All grids start at zero. Read `grid.ok` and the signed offsets for failures. Tolerance
 defaults to 0.0001 studs. A valid measurement can describe a failed constraint.
 Use a separate call for gaps, contacts or a compact report.
+
+## Prototype rigid props in unpublished local Play
+
+`greenware roblox --bundle out/box --rojo` writes one server ModuleScript to
+`out/box/roblox/rojo.luau`. The equivalent Python and MCP argument is `rojo=True`.
+Keep the returned `rojo_sha256` with your build manifest. Repeating the command
+reuses identical output. Regeneration refuses a module with edited contents.
+
+Map the module under ServerStorage in your Rojo project.
+
+```json
+{
+  "name": "Props",
+  "tree": {
+    "$className": "DataModel",
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "Box": {"$path": "out/box/roblox/rojo.luau"}
+    }
+  }
+}
+```
+
+Use a server script in an unpublished local Play session. The module checks the
+embedded data digest and constructs one prototype on first use. Clone before
+parenting or placing it. Level changes and rigid joint movements are explicit.
+
+```luau
+local prop = require(game:GetService("ServerStorage").Box)
+local item = prop.clone()
+item:PivotTo(CFrame.new(0, 3, 0))
+item.Parent = workspace
+```
+
+This experimental path depends on session mesh content support. It creates
+temporary meshes on the server and asks Studio to bind session content before
+releasing the editables. It never uploads assets. Check client visibility in
+your own local session. The module is limited to 195,000 UTF-8 bytes including
+loader and data. Use rigid geometry with solid colours or vertex paint.
+Use `--editable` instead for rigs, base maps and in-place Studio revisions.
+A new local Play session picks up a regenerated module.
