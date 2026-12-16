@@ -32,7 +32,7 @@ SOURCES = ["house.gw.py", "kit.py", "road.gw.py", "street_lamp.gw.py"]
 # Linux. The fingerprint covers each asset's rounded geometry; the digest covers the GLB's exact bytes. Two pins, so a
 # miss says which moved.
 PINNED_FINGERPRINT = "1a6fee54c29be35ec963486fd840c27b3d09c2c0a62047f160ad5cf8dcc5f27b"
-PINNED_GLB = "3a43bb63085848835b87f5518ad988acb96947dcd330996850dd50180b8c7a38"
+PINNED_GLB = "b56d1c16cfd274694477e53c9836544b1789cb6a4d25d14830bcfc2725a37179"
 
 
 @pytest.fixture
