@@ -42,3 +42,12 @@ def test_rojo_public_routes_and_module_digest(workspace):
         assert path.read_bytes() == data
     for extra in ({"run": True}, {"editable": True}, {"level": 1}):
         assert "error" in sdk("roblox", bundle=bundle, rojo=True, **extra)
+
+
+def test_byte_limit_includes_the_digest_header(tmp_path):
+    name = _write(tmp_path, b"")
+    body = b"a" * (195_000 - name.stat().st_size)
+    assert _write(tmp_path, body).stat().st_size == 195_000
+    with pytest.raises(GreenwareError, match="size limit"):
+        _write(tmp_path, body+b"x")
+    assert name.read_bytes().endswith(body)

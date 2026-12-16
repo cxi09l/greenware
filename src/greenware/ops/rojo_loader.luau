@@ -5,7 +5,7 @@ local function bake(model)
 		if not part:IsA("MeshPart") then continue end
 		local editable = assert(part.MeshContent.Object, "Expected a temporary mesh")
 		local status, content = AssetService:CreateDataModelContentAsync(Content.fromObject(editable))
-		assert(typeof(content) == "Content", "Session mesh creation failed: "..tostring(status))
+		assert(status == Enum.CreateContentResult.Success and typeof(content) == "Content", "Session mesh creation failed: "..tostring(status))
 		local saved = AssetService:CreateMeshPartAsync(content, {
 			CollisionFidelity=part.CollisionFidelity, RenderFidelity=part.RenderFidelity})
 		local size, two = part.Size, part.DoubleSided
