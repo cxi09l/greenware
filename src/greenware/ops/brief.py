@@ -92,6 +92,11 @@ def measurements(data: dict) -> Brief:
         graph = data["contacts"]
         facts["contacts"] = _small(graph, "level", "parts", "component_count", "tolerance_m")
         rows["components"] = graph["components"]
+    if "scene" in data:
+        rows["assets"] = [_small(a, "asset", "source", "placed", "triangles", "draw_calls")
+                          for a in rows.get("assets", [])]
+        rows["placements"] = [_small(p, "name", "node", "mesh_node", "asset", "at")
+                              for p in rows.get("placements", [])]
     if "self_crossing" in rows or data.get("not_checked_not_shown"):
         crossings = rows.get("self_crossing", [])
         rows["not_checked"] = [r for r in crossings if r.get("checked") is False]

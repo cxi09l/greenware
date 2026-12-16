@@ -18,7 +18,7 @@ greenware discover --brief --ids kind:box kind:loft api:material
 greenware measure --bundle out/box --brief
 ```
 
-Use `brief=True` in Python or `"brief": true` in MCP. The response includes counts, whole sample rows, how many rows were omitted and the next step. Measurement samples prefer failed targets. The count of missed targets includes failures outside the sample. Omit the flag for standard results. Ask for one exact ID to see its full contract or add `--detail full` to a measurement to see all rows. A brief measurement still performs the checks.
+Use `brief=True` in Python or `"brief": true` in MCP. The response includes counts, selected fields from sample rows, omitted row counts and the next step. Scene samples identify assets by source and placements by name and node. Measurement samples prefer failed targets. The count of missed targets includes failures outside the sample. Omit the flag for standard results. Ask for one exact ID to see its full contract or add `--detail full` to a measurement to see all rows. A brief measurement still performs the checks.
 
 ## Inspect the latest build
 
