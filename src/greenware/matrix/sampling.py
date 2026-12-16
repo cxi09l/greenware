@@ -54,7 +54,10 @@ def explain(report, bundle, folder, destination, reference, original, *, detail=
     """One native crop per failed view. Choose the same named part at both resolutions."""
     if not isinstance(reference, dict):
         return {}
-    groups, _, _ = _picture_groups(bundle)
+    try:
+        groups, _, _ = _picture_groups(bundle)
+    except (ValueError, OSError):
+        return {}
     slots = report.checks.get("bound", {})
     overrides = {int(p["id"]) for p in bundle.sidecar.get("parts", [])
                  if (p.get("slot") or p.get("material")) in slots}
@@ -70,12 +73,40 @@ def explain(report, bundle, folder, destination, reference, original, *, detail=
         sheet, ids = reference[name]
         path = destination / f"sampling-{name}{'-detail' if detail else ''}.png"
         try:
+            destination.mkdir(exist_ok=True)
             with Image.open(folder / FILE.format(name)) as im:
                 if im.size != (sheet.shape[1], sheet.shape[0]):
                     raise ValueError("unexpected resolution")
                 pixels = np.array(im.convert("RGBA"))
             panels[name] = panel(path, sheet, pixels, ids, groups, overrides, views[name], group)
         except (OSError, ValueError) as error:
-            path.unlink(missing_ok=True)
             panels[name] = {"unavailable": type(error).__name__}
     return panels
+
+
+def publish_panels(work, out, checks):
+    """Only three.js owns these optional files. A locked PNG cannot invalidate a measured result."""
+    import os
+
+    detail = checks.get("sampling_recheck", {})
+    saved, stale = [], []
+    for key, suffix in (("original_panels", ""), ("detail_panels", "-detail")):
+        entries = detail.get(key, {})
+        for name in VIEWS:
+            path = out / f"sampling-{name}{suffix}.png"
+            row = entries.get(name, {})
+            if row.get("file") == path.name:
+                try:
+                    os.replace(work / "sampling" / path.name, path)
+                    saved.append(path.name)
+                    continue
+                except OSError as exc:
+                    entries[name] = {"unavailable": type(exc).__name__}
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                stale.append(path.name)
+    if saved:
+        detail["message"] += " Comparison panels in matrix/three: " + ", ".join(saved)
+    if stale:
+        checks["unretired_sampling_files"] = stale

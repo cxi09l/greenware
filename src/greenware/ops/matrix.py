@@ -377,7 +377,8 @@ def _engine_report(engine, bundle, out) -> tuple[EngineReport, bytes | None]:
     from greenware.matrix.run import report_workspace
 
     request = _REQUEST.get({"roles": None, "sheet": {}})  # outside a request: no roles, the sheet drawn for this one
-    with report_workspace(out) as work:
+    panels = {} if engine == "three" else None
+    with report_workspace(out, panels=panels) as work:
         if engine == "roblox":
             from greenware.ops.roblox_native import matrix_report
 
@@ -385,6 +386,8 @@ def _engine_report(engine, bundle, out) -> tuple[EngineReport, bytes | None]:
         report, picture = _checked_report(engine, bundle, work, out, request["roles"], request["sheet"])
         if engine == "three" and not report.ok and "scene" not in bundle.sidecar:
             _sampling_recheck(report, bundle, work, request["roles"], request["sheet"].get("drawn"))
+        if panels is not None:
+            panels["checks"] = report.checks
         return report, picture
 
 
@@ -402,7 +405,7 @@ def _sampling_recheck(report, bundle, work, roles, reference=None):
         return  # Missing pictures, load errors and structural differences need other checks.
     from greenware.matrix.sampling import explain
 
-    panels = explain(report, bundle, work, work, reference, views)
+    panels = explain(report, bundle, work, work / "sampling", reference, views)
     prefix = f"Sampling check at {SCENE_SIZE} px on the same GLB"
     token = DETAIL_VIEW.set(True)
     try:
@@ -413,7 +416,7 @@ def _sampling_recheck(report, bundle, work, roles, reference=None):
             report.timing_s += second.timing_s
             detail = {"size": SCENE_SIZE, "ok": second.ok, "mismatches": second.mismatches,
                       "loaded": second.loaded, "pictures": second.checks.get("pictures", {})}
-            larger = explain(second, bundle, probe, work, cache.get("drawn"), views, detail=True)
+            larger = explain(second, bundle, probe, work / "sampling", cache.get("drawn"), views, detail=True)
             if larger:
                 detail["detail_panels"] = larger
             if second.ok:
@@ -428,7 +431,6 @@ def _sampling_recheck(report, bundle, work, roles, reference=None):
         DETAIL_VIEW.reset(token)
     if panels:
         detail["original_panels"] = panels
-        detail["message"] += " See matrix/three/sampling-*.png for the compared areas."
     report.checks["sampling_recheck"] = detail
 
 

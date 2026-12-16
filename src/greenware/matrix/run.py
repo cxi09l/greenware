@@ -360,8 +360,7 @@ def _finite_number(text: str) -> float:
 
 
 _SHEET = tuple(f"sheet-{v}.png" for v in ("front", "right", "top"))  # the sheet's views (matrix/sheet.py, M2-08)
-_SAMPLES = tuple(f"sampling-{v}{suffix}.png" for v in ("front", "right", "top") for suffix in ("", "-detail"))
-_RESULTS = ("receipt.json", "picture.png", "plain.png", *_SHEET, "unreal-scene-map.json", *_SAMPLES)
+_RESULTS = ("receipt.json", "picture.png", "plain.png", *_SHEET, "unreal-scene-map.json")
 _OUT_FILES = (*_RESULTS, "sheet-views.json", "log.txt", "error.txt")
 _FAR = re.compile(r"far-[0-9]+\.png")  # each far level's picture (matrix/sheet.py FAR_FILE, M1-13): a result too
 
@@ -395,7 +394,7 @@ def _file_in_use(destination: Path) -> GreenwareError:
 
 
 @contextmanager
-def report_workspace(out: Path):
+def report_workspace(out: Path, *, panels=None):
     """Keep the comparable receipt and its pictures private until the complete report is ready."""
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -415,8 +414,16 @@ def report_workspace(out: Path):
             raise
         else:
             publish(work, out, passed=True)
+            if panels is not None:
+                panels["complete"] = True
         finally:
-            shutil.rmtree(work, ignore_errors=True)
+            try:
+                if panels is not None:
+                    from greenware.matrix.sampling import publish_panels
+
+                    publish_panels(work, out, panels["checks"] if panels.get("complete") else {})
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
 
 
 def publish(work: Path, out: Path, *, passed: bool) -> None:

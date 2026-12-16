@@ -41,3 +41,34 @@ def test_empty_intersection_still_reports_a_single_missing_pixel(tmp_path):
     assert (result["sheet"], result["engine"], result["difference"]) == (1, 0, 1)
     assert result["crop_xywh"][:2] == [0, 0]
     assert result["sample_pixels"] == 0
+
+
+def test_locked_optional_panel_preserves_measured_output_and_retires_stale_panels(tmp_path):
+    from greenware.matrix.run import report_workspace
+
+    path = tmp_path / "three"
+    path.mkdir()
+    blocked = path/"sampling-right.png"
+    blocked.mkdir()
+    detail = {"message": "original failure", "original_panels": {"right": {"file": blocked.name}}}
+    checks = {"sampling_recheck": detail}
+    stale = path/"sampling-front-detail.png"
+    stale.write_bytes(b"prior")
+    with report_workspace(path, panels={"checks": checks}) as work:
+        (work/"picture.png").write_bytes(b"original pixels")
+        (work/"receipt.json").write_text("{}")
+        (work/"sampling").mkdir()
+        (work/"sampling"/blocked.name).write_bytes(b"new")
+    assert (path/"picture.png").read_bytes() == b"original pixels"
+    assert (path/"receipt.json").read_text() == "{}"
+    assert checks["unretired_sampling_files"] == [blocked.name]
+    assert "unavailable" in detail["original_panels"]["right"]
+    assert detail["message"] == "original failure"
+    assert not stale.exists()
+    other = tmp_path/"blender"
+    other.mkdir()
+    unrelated = other/blocked.name
+    unrelated.write_bytes(b"other")
+    with report_workspace(other):
+        pass
+    assert unrelated.read_bytes() == b"other"
