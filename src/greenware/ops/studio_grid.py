@@ -149,10 +149,14 @@ def studio_measure(bundle, level, grid):
         hi = np.max([v[1] for v in bounds], axis=0).astype(float)/unit
         frames = node_rest(stored.levels[0][0])
         sockets = {}
-        for entry in stored.sidecar.get("attachments", []):
-            name = entry["node"]
-            frame = _frame(frames[name])
-            sockets[name] = dict(parent=entry["parent"], position=frame[:3], rotation=frame[3:])
+        from collections import Counter
+        attachments = stored.sidecar.get("attachments", [])
+        counts = Counter(a["name"] for a in attachments)
+        for entry in attachments:
+            node = entry["node"]
+            name = entry["name"] if counts[entry["name"]] == 1 else node
+            frame = _frame(frames[node])
+            sockets[name] = dict(node=node, parent=entry["parent"], position=frame[:3], rotation=frame[3:])
         colliders = [_stud_collider(c, unit) for c in stored.sidecar.get("gameplay", {}).get("collision", [])]
         report = None if grid is None else check_grid(grid, lo.tolist(), hi.tolist(),
                                                       {k: s["position"] for k, s in sockets.items()})
