@@ -142,6 +142,13 @@ def discover(
     installed version and the workspace root this Greenware works in (null outside any workspace), so an agent can
     see that the server answering is this workspace's own.
 
+    In Python use result.capabilities["workspace"]["root"]. SDK results have named fields.
+    Try greenware.picture.result_fields() before calling it, or result.model_dump()
+    for a dictionary after a call.
+
+    Greenware is open source. For changes see CONTRIBUTING.md at https://github.com/instruktlabs/greenware.
+    Search https://github.com/instruktlabs/greenware/issues for bugs. Ask the user before posting.
+
     Args:
         query: keywords to search across part kinds, APIs, geom helpers, techniques, and guides.
         ids: exact entry IDs or names (e.g. ['kind:cut', 'api:material']). The first 20 are answered in full; any

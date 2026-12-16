@@ -44,7 +44,9 @@ EDITOR = textwrap.dedent('''
             except PermissionError:
                 time.sleep(0.05)
         return act()
-    (folder / "ready.json").write_text(json.dumps({"pid": os.getpid()}))
+    ready = folder / "ready.json.part"
+    ready.write_text(json.dumps({"pid": os.getpid()}))
+    settle(lambda: os.replace(ready, folder / "ready.json"))
     for line in sys.stdin:
         job = json.loads(line)
         bundle, out = job["argv"]
@@ -482,7 +484,9 @@ FILE_EDITOR = textwrap.dedent('''
                 time.sleep(0.05)
         return act()
     project = Path(sys.argv[1])
-    (folder / "ready.json").write_text(json.dumps({"pid": os.getpid()}))
+    ready = folder / "ready.json.part"
+    ready.write_text(json.dumps({"pid": os.getpid()}))
+    settle(lambda: os.replace(ready, folder / "ready.json"))
     n = 0
     while True:
         job = folder / f"job-{n + 1}.json"

@@ -41,8 +41,39 @@ def remember(source: str) -> list[str]:
 
 
 def _record() -> Path:
-    named = os.environ.get("GREENWARE_BUILT_LIST")  # the tests keep theirs apart from the user's
-    return Path(named) if named else Path.home() / ".greenware" / "built.txt"
+    from greenware.ops.revisions import workspace_of
+
+    named = os.environ.get("GREENWARE_BUILT_LIST")
+    if not named:
+        return Path.home() / ".greenware" / "built.txt"
+    record = Path(named)
+    if not record.is_absolute() or workspace_of(record) is not None:
+        raise ValueError("The build record needs an absolute path outside project workspaces.")
+    return record
+
+
+def probe_record() -> str | None:
+    """Exercise the owner's real lock and directory without approving any program."""
+    from tempfile import TemporaryFile
+    from greenware.bundle.storage import path_lock
+
+    try:
+        record = _record()
+        record.parent.mkdir(parents=True, exist_ok=True)
+        with path_lock(record, "built"):
+            if record.exists():
+                if not record.is_file():
+                    raise OSError
+                with record.open("r+b") as stream:
+                    for chunk in iter(lambda: stream.read(65536), b""):
+                        chunk.decode("ascii")
+            else:
+                with TemporaryFile(dir=record.parent) as probe:
+                    probe.write(b"probe")
+    except (GreenwareError, OSError, RuntimeError, ValueError):
+        return ("Cannot save a local build record. Allow the client to write its private Greenware "
+                "state directory at an absolute path outside the project, then retry. Keep source review enabled.")
+    return None
 
 
 def _write_down(source: str) -> None:

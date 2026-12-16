@@ -10,6 +10,10 @@ class GreenwareError(Exception):
         self.code = code
         self.message = message
         self.next = next
+        # Surface the same recovery step in an uncaught SDK traceback. Keep str()
+        # stable for callers that already render the structured fields.
+        if next:
+            self.add_note(f"next: {next}")
 
     def to_json(self) -> dict:
         return {"error": {"code": self.code, "message": self.message, "next": self.next}}

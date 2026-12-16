@@ -19,6 +19,41 @@ SOMETIMES = ("note", "file")  # written only for some views: a note when there i
 REWRITE = "give the cameras file as picture wrote it, or give views in its place"
 
 
+def preview_warnings(folder, generation: str) -> list[str]:
+    """Custom pictures belong to the user. Flag old ones without modifying them."""
+    import json
+    import re
+    from itertools import islice
+    from greenware.bundle.storage import relative_file
+    from greenware.errors import GreenwareError
+    from greenware.record.received import bounded
+
+    try:
+        pictures = relative_file(folder, FOLDER)
+        if not pictures.is_dir():
+            return []
+        names = list(islice(pictures.glob("*.cameras.json"), 65))
+    except (OSError, GreenwareError, RuntimeError):
+        return ["Could not inspect custom pictures. Check their camera generations before delivery."]
+    old = []
+    for file in names[:64]:
+        try:
+            head = json.loads(bounded(relative_file(folder, FOLDER + "/" + file.name), 256 * 1024))
+            if (isinstance(head, dict) and head.get("greenware") == CAMERAS
+                    and head.get("bundle_generation") != generation):
+                name = file.name.removesuffix(".cameras.json")
+                old.append(name if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name) else "custom view")
+        except (OSError, ValueError, GreenwareError, RuntimeError):
+            continue
+    notes = []
+    if old:
+        notes.append("Earlier bundle generation for custom pictures: " + ", ".join(sorted(old)[:6])
+                     + ". Review the new build and replay their cameras with picture under fresh names.")
+    if len(names) > 64:
+        notes.append("Only 64 custom camera files were checked. Compare remaining bundle generations.")
+    return notes
+
+
 class CameraPictureResult(PictureResult):
     asset: str
     bundle_generation: str

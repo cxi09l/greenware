@@ -5,6 +5,40 @@ The comparison creates a fresh [workspace](workspaces.md) per client. It uses th
 [bench](../examples/trailstop/bench.gw.py) as a shared input. Run it from the
 source checkout. Ordinary modeling does not need this dependency group.
 
+## Launch a headless client
+
+1. Run a harmless shell or MCP round trip in the intended client. Check the tool result,
+   including stderr and the command status. A failed shell launch is a client failure.
+2. Follow [workspace preflight](workspaces.md#before-an-unattended-run) in that same
+   environment. A host-side success alone cannot prove the client's access.
+3. For an unattended client, grant only the reviewed project and necessary program
+   invocations. Workspace trust, permission to launch a shell and trust in received
+   Python are separate decisions. Keep the client sandbox enabled.
+4. Reserve the drawing queue for render work. Keep setup, source review and reading
+   existing results outside it. Record queue waits separately. For a client that cannot
+   wrap individual calls, hold a shared slot for the drawing session.
+5. Check the delivered source, GLB, generations, active history and limits against the
+   brief. Require a preview from the current build. Record any human intervention.
+   Keep raw client logs private.
+
+In a checkout, try `python scripts/one_at_a_time.py --probe` from the client.
+This tests creating a ticket, not the ability to render. If the sandbox blocks it,
+queue the drawing session from the host and run ordinary commands inside it.
+Keep one machine-wide queue. Otherwise let CLI agents use the workspace interpreter with
+`python scripts/one_at_a_time.py --greenware <operation> ...`. Use the absolute
+script path if the agent runs elsewhere. Discovery, source inspection and workspace
+checks can run while a drawing job is waiting. Each build or picture holds a shared
+place only for that command. Matrix and editor calls stay exclusive. Never wrap the
+same call twice. Keep stdout for JSON and stderr for queue messages.
+
+On Windows, Antigravity can restrict writes to the folder it started in. We saw
+the same `workspace --probe` command succeed after starting in an isolated parent
+and entering `studio`, then fail when starting directly in `studio`. For your own
+reviewed code, start the client in a dedicated folder containing only this job's
+environment, project and private state. Work inside the project. Repeat the probe
+in each new session before building. Never widen access to your home folder or
+give unreviewed programs write access to a trusted build record.
+
 ## Start with discovery
 
 **Windows · PowerShell 7**

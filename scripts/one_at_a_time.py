@@ -2,6 +2,8 @@
 
     python scripts/one_at_a_time.py <command> [arguments...]            the machine to itself
     python scripts/one_at_a_time.py --shared <command> [arguments...]   beside up to three other small jobs
+    python scripts/one_at_a_time.py --greenware <operation> [arguments...]   queue just one CLI call
+    python scripts/one_at_a_time.py --probe                          check ticket access without drawing
 
 Run it from the folder the command should run in. It waits its turn (at most 40 minutes), runs the command, frees
 its place, and exits with the command's exit code.
@@ -33,7 +35,7 @@ STALE_S = 1800  # a lock not renewed for this long was left by a job that died
 RENEW_S = 60
 PLACES = 4  # shared jobs that may run side by side
 TICKET_STALE_S = 60  # a waiting job's ticket not renewed for this long was left by a job that died
-POLL_S = 3
+POLL_S = 0.5
 
 
 def lock_path() -> Path:
@@ -185,7 +187,9 @@ def resolved(command: list[str]) -> list[str]:
     first = Path(command[0])
     for candidate in (first, first.with_name(first.name + ".exe")):
         if candidate.is_file():
-            return [str(candidate.resolve()), *command[1:]]
+            # POSIX venv interpreters are usually symlinks. Python needs the
+            # launcher path beside pyvenv.cfg to find this environment.
+            return [str(candidate.absolute()), *command[1:]]
     found = shutil.which(command[0])
     if not found:
         sys.exit(f"one_at_a_time: no program {command[0]!r} here or on the PATH; give its path from this folder")
@@ -193,6 +197,34 @@ def resolved(command: list[str]) -> list[str]:
 
 
 def main(command: list[str]) -> int:
+    try:
+        if command == ["--probe"]:
+            ticket = Ticket(lock_path(), "shared")
+            try:
+                ticket.renew()
+            finally:
+                ticket.path.unlink(missing_ok=True)
+            print("Drawing queue ticket created and released.")
+            return 0
+        return _launch(command)
+    except PermissionError:
+        print("The client cannot access the drawing queue or launch this command. "
+              "Run --probe from the same client. If it fails, have the host queue the drawing session "
+              "and run commands inside it without a second lock. Keep the shared lock location unchanged.",
+              file=sys.stderr)
+        return 2
+
+
+def _launch(command: list[str]) -> int:
+    if command[:1] == ["--greenware"]:
+        args = command[1:]
+        invocation = [sys.executable, "-m", "greenware", *args]
+        if args[:1] and args[0] in {"discover", "source", "workspace", "--help", "--version"}:
+            return subprocess.run(invocation).returncode
+        if args[:1] and args[0] in {"build", "edit", "picture", "sheet", "measure", "first_look"}:
+            command = ["--shared", *invocation]
+        else:
+            command = invocation  # unknown operations, engines and matrix remain exclusive
     shared = bool(command) and command[0] == "--shared"
     if shared:
         command = command[1:]

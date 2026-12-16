@@ -70,13 +70,59 @@ def _portable_children(folder: Path, name: str):
         return {(child.asset, child.sidecar["source"]): child.history for child in original.assets}
 
 
+def _refresh_base(program, folder, files, side, run):
+    """Continue only a verified local delivery of this exact layout and parameters."""
+    from greenware.bundle.ids import canonical_json
+    from greenware.bundle.scene import program_name
+    from greenware.bundle.storage import bundle_session
+    from greenware.ops.revisions import revisions_dir
+    from greenware.ops.scene_ops import _read, _source
+
+    name = side["scene"]
+    root = revisions_dir(program)
+    if (ledger._PARENT.get() is not None or run.received or run.origin or root is None
+            or not (folder / inventory_name(name)).is_file() or program.parent == folder):
+        return None
+    try:
+        with bundle_session(folder) as held:
+            old = _read(held, name)
+            if old.changed or not old.history or ledger.parents(old.history):
+                return None
+            last = old.history[-1]
+            if last["source"] == side["source"]:
+                return None
+            entry = program_name(name)
+            record = json.loads(old.held[record_name(name)])
+            if (old.held[entry] != files[entry] or canonical_json(record["params"]) != canonical_json(run.recipe["params"])
+                    or _source(old, record) != last["source"]
+                    or previous_rows(held, name, last["source"]) != old.history):
+                return None
+            # The destination selects the branch. The immutable local record for a
+            # source can have been created by a study before the delivery converged.
+            local = relative_file(root, last["source"] + "/history.json")
+            rows = ledger.decode(local.read_bytes(), source=last["source"])
+            if relative_file(local.parent, program.name).read_bytes() != files[entry]:
+                return None
+            if rows != old.history:
+                for row in old.history:
+                    key = row["source"]
+                    raw = relative_file(root, key + "/history.json").read_bytes()
+                    ledger.decode(raw, source=key, side=row)
+            return last["source"], old.generation
+    except (OSError, GreenwareError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return None  # ordinary builds can still repair a damaged delivery
+
+
 def prepare(program, folder, files, side, run, drawn):
     """Keep the scene's original geometry and program record independent of credit and revision dates."""
     from greenware.ops.revisions import revisions_dir
 
     name = side["scene"]
     key = inventory_name(name)
-    raw = ledger.for_program(program, {**side, "asset": name}, folder, origin=run.origin)
+    from contextlib import nullcontext
+    refresh = _refresh_base(program, folder, files, side, run)
+    with ledger.editing(program, refresh[0]) if refresh else nullcontext():
+        raw = ledger.for_program(program, {**side, "asset": name}, folder, origin=run.origin)
     ledger.check_parents(side, json.loads(raw)["entries"])
     index = json.loads(files[key])
     index["history"] = json.loads(raw)
@@ -110,7 +156,7 @@ def prepare(program, folder, files, side, run, drawn):
             latest.pop("merge", None)
             if len(previous) > 1 or latest["authors"] or latest["licence"] != "NOASSERTION":
                 ledger.attach(bundle, ledger.encode([*previous[:-1], latest]))
-    return raw, generation(files[key], [d.bundle["generation"] for d in drawn])
+    return raw, generation(files[key], [d.bundle["generation"] for d in drawn]), refresh
 
 
 @dataclass

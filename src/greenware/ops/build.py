@@ -661,6 +661,8 @@ def build(program: str, params: dict | None = None, out: str = "out", text: str 
     if ran.execution is None:
         notes += trusted.remember(recipe["source"])
     history_name, files, files_left = report_files(record.asset, write_bundle(bundle, out_dir), measures._whole)
+    from greenware.ops.picture import preview_warnings
+    notes += preview_warnings(out_dir, bundle["generation"])
     if ran.execution is not None:
         from greenware.ops.permissions import after_build
         notes += after_build(ran.execution)
@@ -868,7 +870,7 @@ def keep_failed(made: Authored, levels, scene, out: str, missed: list[dict]) -> 
     record = made.record
     folder = resolve(out) / f"{record.asset}.failed"
     where = shown(folder)
-    plain = "revise the geometry or the program's targets"
+    plain = "revise the geometry or ask the owner before changing the targets"
     try:
         bundle = preview_bundle(made, record, levels, missed, output=resolve(out) / record.asset)
         _, _, pictures = review(scene)

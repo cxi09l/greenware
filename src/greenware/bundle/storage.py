@@ -12,12 +12,12 @@ import hashlib
 import json
 import ntpath
 import os
-import tempfile
 import time
 from contextlib import contextmanager
 from pathlib import Path, PureWindowsPath
 
 from greenware.errors import GreenwareError
+from greenware.scratch import scratch_directory
 
 
 # Python 3.11 and 3.12 still use pathlib's pre-3.13 Windows device-name check.
@@ -250,6 +250,11 @@ def _lock_folders(path: Path, kind: str):
     workspace = workspace_of(path)
     if workspace is not None:
         yield workspace / ".greenware" / "locks" / kind
+    if kind == "built" and os.environ.get("GREENWARE_BUILT_LIST") and workspace is None:
+        # An operator can mount the owner record outside received projects.
+        # All clients using the same private record must share this lock.
+        yield path.parent / "built-locks"
+        return
     yield Path.home() / ".greenware" / f"{kind}-locks"
 
 
@@ -368,7 +373,7 @@ def bundle_session(folder: Path, *, recover: bool = True):
             if journal.is_symlink() or not (journal / "previous.json").is_file():
                 raise bad_bundle("the publication journal is invalid")
             try:
-                with tempfile.TemporaryDirectory(dir=folder.parent, prefix=".gw-recovery-", ignore_cleanup_errors=True) as tmp:
+                with scratch_directory(parent=folder.parent, prefix=".gw-recovery-", ignore_cleanup_errors=True) as tmp:
                     _rollback(folder, journal)
                     _replace(journal, Path(tmp) / "recovered")
             except (OSError, ValueError, AttributeError, TypeError):
@@ -382,7 +387,7 @@ def publish(folder: Path, files: dict[str, bytes], previous: dict[str, str], ass
     folder = folder.resolve()
     plan = _publication_plan(folder, files, previous, asset)
     folder.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=folder.parent, prefix=".gw-stage-", ignore_cleanup_errors=True) as scratch:
+    with scratch_directory(parent=folder.parent, prefix=".gw-stage-", ignore_cleanup_errors=True) as scratch:
         work = Path(scratch)
         stage = work / "pending"
         (stage / "backup").mkdir(parents=True)

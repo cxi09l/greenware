@@ -66,6 +66,14 @@ class InitResult(BaseModel):
             lines.append(f"{'skills':<10} author, refine, check and remix skills installed, plus rigging and retopology")
         if GUIDE in self.files:
             lines.append(f"{'guide':<10} {GUIDE}: what this folder is and how to work in it")
+        import re
+        if re.fullmatch(r"[a-zA-Z0-9_.:/ -]+", self.workspace):
+            path = f' --path "{self.workspace}"'
+        else:
+            lines.append("Run these checks from inside the new workspace.")
+            path = ""
+        lines.append(f"check      greenware workspace{path} --probe")
+        lines.append(f"discover   greenware discover --capabilities{path}")
         lines.append(f"{'next':<10} write programs/<name>.gw.py, then build it")
         return "\n".join(lines)
 
@@ -80,6 +88,10 @@ def guide_text(skill_roots: list[str], skills: list[tuple[str, str]], python: st
         "# A Greenware workspace",
         "",
         "Author assets here as Python programs. Paths are relative to this workspace.",
+        "Greenware is [open source](https://github.com/instruktlabs/greenware). "
+        "See [CONTRIBUTING.md](https://github.com/instruktlabs/greenware/blob/main/CONTRIBUTING.md) "
+        "to modify Greenware or [search issues](https://github.com/instruktlabs/greenware/issues). "
+        "Ask the user before posting.",
         "- `programs/` holds the programs, one `<asset>.gw.py` for each asset.",
         "- `out/` holds one bundle per asset in `out/<asset>/`.",
         "- `.greenware/` holds the revisions used by `edit`. Leave those revisions intact.",
@@ -104,16 +116,17 @@ def guide_text(skill_roots: list[str], skills: list[tuple[str, str]], python: st
         "cannot be read, ask for `discover(ids=[\"guide:program-contract\", \"guide:review-and-measures\"])`.",
         "",
         "## The loop",
+        "Report triangles and draw calls. Leave limits unset unless supplied. Preserve owner budgets.",
+        "If over budget, report the cost and ask before changing limits or making them warnings.",
         "In `programs/<asset>.gw.py` start with `material=\"frame\"` on a part. Add `asset.material(...)` later.",
         "Run `build` for sheets and stage times. Try `greenware picture --bundle out/<asset> --clay`.",
         "Check shape and joins from several angles. Use `picture` for close-ups and replay the cameras in colour.",
         "Use `sheet` on the CLI for far levels and `measure` for sizes and gaps. Before delivery, `check` rebuilds",
         "and compares. Use `matrix` to verify imports in the target engines.",
         "",
+        "Edit from the intended bundle's source ID. Read UTF-8 and refresh outdated pictures.",
         "For `UNTRUSTED_PROGRAM`, review the source with the owner before allowing execution.",
-        "Follow a refusal's `next:` line. If the advice fails, is missing or contradicts the card, or",
-        "pictures and measures disagree, record your steps and results in `notes.md` in `.greenware/`.",
-        "Then tell the user and try another route if possible. Nothing is sent anywhere.",
+        "For missing or wrong `next:` or conflicting views, log steps in `notes.md` in `.greenware/` and tell the user.",
         "",
         "## Skills",
         f"The skills are in {roots}. Open the one for the job:",

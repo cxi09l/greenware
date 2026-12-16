@@ -2303,8 +2303,7 @@ def capabilities_report() -> dict[str, Any]:
         pkgs[mod] = importlib.util.find_spec(mod) is not None
     # Which engines matrix can reach here. Only whether each is found: a path is the machine's own business.
     from greenware.errors import GreenwareError
-    from greenware.matrix.engines import ENGINES, engine_path, importers_root
-    from greenware.matrix.locations import runnable
+    from greenware.matrix.engines import ENGINES, engine_path, importer_capabilities
 
     engines = {}
     for engine in ENGINES:
@@ -2313,16 +2312,11 @@ def capabilities_report() -> dict[str, Any]:
             engines[engine] = True
         except GreenwareError:
             engines[engine] = False
-    try:
-        directory = importers_root()
-        importers = True
-    except GreenwareError:
-        directory = None
-        importers = False
+    importers, runnable = importer_capabilities(engines)
     return {
         "greenware": __version__,
         "workspace": workspace_report(),
-        "targets": {**_targets_report(), "runnable": runnable(engines, directory)},
+        "targets": {**_targets_report(), "runnable": runnable},
         "python": ".".join(map(str, sys.version_info[:3])),
         "frame": {"units": "m", "up": "+z", "front": "-y", "angles": "degrees"},
         "operations": sorted(operations),

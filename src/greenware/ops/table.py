@@ -153,7 +153,9 @@ def missing_argument(op: str, fn, name: str):
     from greenware.errors import GreenwareError
 
     return GreenwareError("BAD_ARGUMENT", f"{op} needs the argument '{name}', and it was not given",
-                          f"give {name}. {_described(op, fn)}")
+                          ("Use greenware first_look --bundle out/model --out reviews/model. "
+                           if op == "first_look" and name == "out" else "")
+                          + f"give {name}. {_described(op, fn)}")
 
 
 def given_twice(op: str, fn, name: str):
@@ -671,6 +673,17 @@ def operation(name: str, *, pictures: bool = False, mcp: bool = True, targets: t
             if refused is not None:
                 raise refused
             return fn(*args, **kwargs)
+
+        def result_fields():
+            """Map each possible SDK result type to its fields and types without running it."""
+            from inspect import formatannotation
+            from typing import get_args, get_type_hints
+            result = get_type_hints(fn)["return"]
+            return {t.__name__: {key: formatannotation(field.annotation)
+                                 for key, field in t.model_fields.items()} for t in get_args(result) or (result,)
+                    if hasattr(t, "model_fields")}
+
+        checked.result_fields = result_fields
 
         registry = COLLECTION if collection else OPS
         registry[name] = Op(name, checked, pictures, mcp, targets)

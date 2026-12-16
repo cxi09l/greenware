@@ -8,14 +8,13 @@ metadata:
 
 # Author a Greenware Asset
 
-In `programs/<asset>.gw.py`, `build(p)` returns `Asset("<asset>")`. Check targets, warnings,
-sheet, pictures, sizes, gaps and attachments against the brief. Report what you checked.
+In `programs/<asset>.gw.py`, `build(p)` returns `Asset("<asset>")`.
+Report triangles and draw calls. Only set limits the owner gave you.
 
 ## Check the workspace first
 
-Call `discover(capabilities=True)` or run `greenware discover --capabilities` here. Compare the
-`workspace` root to this folder. If it differs or nothing answers over MCP, tell the user and use
-the command line here. Stop without either route. The answer includes limits and `native` status.
+Check the `workspace` root with `discover(capabilities=True)` or `greenware discover --capabilities`.
+If nothing answers or MCP points elsewhere, tell the user and use the command line here.
 
 ## What to read
 
@@ -36,17 +35,18 @@ Choose a showcase for style or a technique for one operation.
 ## Building and looking
 
 From the workspace root, use `import greenware as gw` and `result = gw.build(program=path, params=values, out=folder)`.
-Inspect `result.bounds` and `result.warnings`. Preview with `gw.picture(bundle=result.bundle, clay=True)`.
+Use `result.bounds`, not dictionary indexing. See `gw.picture.result_fields()` before previewing.
+Use `result.model_dump(mode="json")` for a dictionary. CLI JSON flags accept files like `--views '@views.json'`.
 
 Use Python, NumPy, Pillow, `greenware.geom` and local modules.
 `build(program="programs/<asset>.gw.py")` gives triangles, `draw_calls`, bounds, warnings, targets,
 `timing_s` and group and attachment `measures`. For omitted rows use `measure(..., detail="full")`.
 The default merges by material. Use `merge="group"` for a slot per group with one role in each.
 
-- **Check the shape early.** Use `material="frame"` and defer textures. Build and try
-  `picture(bundle="out/<asset>", clay=True)`. Match the reference camera and scale. Check the front
-  outline, side depth, spacing from above and both sides of attachments. Fix the form and repeat
-  with materials. Gray makes glass and cutouts solid.
+- **Check the shape early.** Match the reference camera and scale. Use a plain material and
+  `picture(bundle="out/<asset>", clay=True)` for the silhouette. Check spacing from above, the side and below.
+  Close unintended sightlines behind openings. Clay hides transparency. Check glass and recessed
+  lights in color from a low angle so trim cannot hide them.
 - **Pictures.** `sheet.png` shows six sides, each far level at its distance and close up, and a 1.75 m figure.
   Use `kind="orbit"` to look around a model, `views` for your own cameras (below).
 - **Textures.** A material's `base_map` lies on a part by its UVs. `asset.unwrap(groups, texels_per_metre=...)`
@@ -61,7 +61,7 @@ The default merges by material. Use `merge="group"` for a slot per group with on
   red, roughness in green and metallic in blue. Keep light and shadow out of the sRGB base color.
 - **A missed target.** The build fails with `TARGET_FAILED` and leaves the last good bundle as it was, so a miss
   never passes for a good asset. What it drew goes to `out/<asset>.failed/` with its sheet, so you can see where the
-  excess or the gap is, with `picture`, `measure` and `read`, before you choose to change the shape or the target.
+  excess or the gap is, with `picture`, `measure` and `read`, then adjust the shape. Ask before changing targets.
   `check` and `matrix` refuse that folder, and the next build that meets its targets clears what Greenware wrote there.
 - **Joints.** Closed parts whose boxes overlap can still have daylight between them, so a joint is seen from a clean
   side and measured, and where a bracket holds two parts apart, the bracket's pieces are what to measure.
@@ -162,8 +162,8 @@ before calling a range done.
 
 `greenware measure --bundle out/lidded_box --gap 0 1` (over MCP `{"bundle": "out/lidded_box", "gap": ["0", "1"]}`,
 ids as strings) gives 0.002 m: clearance for a moving lid, a failed contact for a fixed support.
-`greenware build --program programs/lidded_box.gw.py --merge group` gives body and lid their own slots, and the
-report the draws that adds per level.
+`greenware build --program programs/lidded_box.gw.py --merge group --out studies` tries separate slots for body and lid
+without replacing the original pictures. Compare draw calls per level.
 
 Read the branch with `greenware source --program out/lidded_box --history`.
 Use `edit` to branch from a source id. After review, use `save(bundle, generation=bundle_generation)`
@@ -197,9 +197,10 @@ $ greenware sheet --bundle out/lidded_box --sides front
 ```
 
 
-The SDK and MCP refuse in the same words. Read the message and the `next:` line together: the message names the
-fault, and a refusal raised inside your own program names it there, with the file and line. Do the `next:` step and
-run the call again before trying another route; it is usually the shortest way on.
+Read the message and the `next:` line together. The message names the fault, and
+a refusal raised inside your own program names it there with the file and line.
+For winding errors, check the named triangles and their neighbors before flipping a whole
+surface. Follow `next:` and retry.
 
 ## Facts that are easy to get wrong
 

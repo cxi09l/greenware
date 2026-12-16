@@ -1,5 +1,7 @@
 # Greenware
 
+Greenware is open source. [Browse the source on GitHub](https://github.com/instruktlabs/greenware) · [Report an issue](https://github.com/instruktlabs/greenware/issues) · [Contribute a change](https://github.com/instruktlabs/greenware/blob/main/CONTRIBUTING.md)
+
 <p>
   <a href="https://raw.githubusercontent.com/instruktlabs/greenware/main/docs/showcase/aurelian-bow.webp"><img width="32%" alt="The open arches of Aurelian above the sunlit edge of a planet" src="https://raw.githubusercontent.com/instruktlabs/greenware/main/docs/showcase/aurelian-bow.webp"></a>
   <a href="https://raw.githubusercontent.com/instruktlabs/greenware/main/docs/showcase/tides-exterior.webp"><img width="32%" alt="The observatory and its bell towers seen from the water" src="https://raw.githubusercontent.com/instruktlabs/greenware/main/docs/showcase/tides-exterior.webp"></a>

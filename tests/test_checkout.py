@@ -75,7 +75,7 @@ def test_checkout_preserves_scene_inputs_and_the_placed_assets_own_chain(courtya
     new = good("edit", program=current["program"], base=current["source"], params=current["params"],
                replacements=[dict(old="p.space*3", new="p.space*4")])
     outgoing = good("export", bundle=new["bundle"], out="delivery", history=True)
-    assert outgoing["history_sources"] == [start["source"], active["source"]]
+    assert outgoing["history_sources"] == [courtyard["source"], start["source"], active["source"]]
     folder = Path("assets/seat/history") / old_seat["source"]
     assert tree("inbox" / folder) == tree("delivery" / folder) and tree("delivery" / folder)
     assert good("check", bundle="delivery", trust=True)["ok"]

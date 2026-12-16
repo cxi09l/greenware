@@ -402,7 +402,7 @@ def _draw(run: SceneRun, shared: dict, out_dir: Path) -> list[_Drawn]:
                 except (ValueError, SyntaxError):  # true, false and null are not Python literals
                     params = repr(row.params)
                 raise GreenwareError("TARGET_FAILED", "; ".join(missed) + "; the scene's folder is as it was",
-                                     "revise that asset's geometry or its program's targets, then build the scene "
+                                     "keep the targets, revise that asset's geometry, then build the scene "
                                      f"again. To see the miss, build {row.program} on its own in Python with "
                                      f"greenware.build(program={shown(one.ran.path)!r}, params={params}, out={shown(out_dir)!r}). "
                                      f"Look in {shown(out_dir / f'{row.asset}.failed')}/")
@@ -503,10 +503,9 @@ def _held_to_targets(side: dict) -> list[dict]:
         raised = ", ".join(f"{row['name']}={row['found']}" for row in missed)
         raise GreenwareError(
             "TARGET_FAILED", "; ".join(missed_target(row, side) for row in missed) + "; the scene's folder is as it was",
-            f"place fewer assets, or assets that draw less, or raise the target in the scene's program to what the "
-            f"scene draws, scene.targets({raised}) or more, or mark it a warning with warn="
-            + (repr(missed[0]["name"]) if len(missed) == 1 else repr([row["name"] for row in missed]))
-            + ". Then build the scene again")
+            "Keep the existing limits. Reduce the cost of repeated assets or report the shortfall to the owner. "
+            f"Only with the owner's approval, change the relevant limits to scene.targets({raised}) "
+            "or switch to a warning. Preserve other targets.")
     return rows
 
 
@@ -635,7 +634,7 @@ def _retained(folder: Path, written: dict[str, bytes]) -> dict[str, list[str]]:
     return kept
 
 
-def _write(folder: Path, scene: str, files: dict[str, bytes], drawn: list[_Drawn]) -> dict[str, list[str]]:
+def _write(folder: Path, scene: str, files: dict[str, bytes], drawn: list[_Drawn], refresh=None) -> dict[str, list[str]]:
     """The scene's own files and each asset's bundle, under assets/, published as one: the build lands whole, or the
     folder keeps the last build as it was. An asset's folder this build no longer places loses what Greenware wrote
     there, and keeps anything else; left empty, it goes. Returns what was kept in each such folder, by its path from
@@ -652,6 +651,12 @@ def _write(folder: Path, scene: str, files: dict[str, bytes], drawn: list[_Drawn
     for d in drawn:
         whole.update({f"{d.folder}/{name}": data for name, data in d.bundle["files"].items()})
     with bundle_session(folder) as folder:
+        if refresh:
+            from greenware.ops.scene_ops import _read
+            current = _read(folder, scene)
+            if current.changed or current.generation != refresh[1]:
+                raise GreenwareError("REVIEW_CHANGED", "The delivered scene changed during the input refresh.",
+                                     "Review the current bundle and retry the build.")
         protect_destination(folder, sidecar_name(scene), json.loads(files[sidecar_name(scene)]))
         if (folder / f"{scene}.gw.json").exists():
             raise GreenwareError("BUNDLE_FILE_CONFLICT", f"{shown(folder)} holds the bundle of an asset named {scene}",
@@ -724,13 +729,15 @@ def build_scene(ran: Ran, out: str, *, merge: str, trust: bool, times: dict | No
     original = ran.path
     if ran.execution is not None and not ran.execution.isolated:
         original = ran.execution.original or ran.path
-    history, generation = prepare(original, folder, files, side, run, drawn)
-    kept = _write(folder, record.scene, files, drawn)
+    history, generation, refresh = prepare(original, folder, files, side, run, drawn)
+    kept = _write(folder, record.scene, files, drawn, refresh)
     if not run.isolated:
         revisions.store(original, ran.text, run.recipe, run.covered, history=history)
     times["writing"] = perf_counter() - started
     rows = [SceneAssetReport(**asset_row(a)) for a in side["assets"]]
     warnings = [missed_target(row, side) for row in checked if not row["passed"]]
+    from greenware.ops.picture import preview_warnings
+    warnings += preview_warnings(folder, generation)
     if not run.received:
         warnings += trusted.remember(record.source)  # only the scene was built here
     if ran.execution is not None:

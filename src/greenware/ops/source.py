@@ -37,6 +37,8 @@ class SourceResult(BaseModel):
         default=None, exclude_if=lambda v: v is None,
         description="with params: each parameter once, with its kind, what it allows, its default and, from a built "
                     "bundle, the value built with; read without running the program")
+    edit_note: str | None = Field(default=None, exclude_if=lambda v: v is None,
+                                  description="when another parameter study differs from the default bundle")
     params_read: str | None = Field(default=None, exclude_if=lambda v: v is None,
                                     description="with params: where they were read, a built bundle or the text")
     families: dict | None = Field(default=None, exclude_if=lambda v: v is None,
@@ -53,6 +55,8 @@ class SourceResult(BaseModel):
         if self.found or self.matches:
             head += f"   {self.matches} match{'es' if self.matches != 1 else ''}"
         out = [head]
+        if self.edit_note:
+            out.append(self.edit_note)
         found = set(self.found)
         for ex in self.excerpts:
             width = len(str(ex.end))
@@ -213,7 +217,7 @@ def source(program: str, find: str | None = None, line: int | None = None, aroun
     stem = path.name.removesuffix(".gw.py")
     inside = built is not None or any(
         path.with_name(stem + suffix).exists() for suffix in (".files.json", ".gw.json", ".parts.json"))
-    if built is None and (params or inside):
+    if built is None:
         built = built_params(path, text, inside=inside)
     # Don't label a damaged bundle with some other build of the same Python.
     kept = (revisions.settings_for(path, text, source=built.source if inside else None)
@@ -235,7 +239,12 @@ def source(program: str, find: str | None = None, line: int | None = None, aroun
             read = (f"as written: no bundle holds this text. greenware build --program {shown(path)} would give "
                     "the values")
         param_rows, families = bounded(param_rows, families)
-    return SourceResult(program=shown(path), lines=total, source=source_id,
+    note = None
+    if not inside and built and source_id and built.source != source_id:
+        note = (f"The latest matching study differs from {shown(built.folder)}. "
+                f"To continue that bundle's history, inspect source(program={shown(built.folder)!r}, "
+                f"params=True) and use its base {built.source}.")
+    return SourceResult(program=shown(path), lines=total, source=source_id, edit_note=note,
                         found=[a for a, _ in starts][:50] if find is not None else [],
                         matches=len(starts) if find is not None else 0, excerpts=excerpts, truncated=truncated,
                         params=param_rows, params_read=read, families=families, merge=merge)
@@ -314,6 +323,19 @@ def _edit_locked(program: str, base: str, replacements: list[dict], params: dict
     require_program(path, trust, "edit")  # before anything is written
     rev = revisions.load(path, base)
     if not revisions.matches(path, rev, text):
+        if rev.entry == path.name and rev.text == text:
+            if rev.assets is not None:
+                raise GreenwareError(
+                    "PROGRAM_CHANGED", f"{path.name} still matches {base[:8]}.. but a scene input changed or is missing.",
+                    "Review the changed assets. Rebuild the unchanged scene with its delivered parameters in the "
+                    "same output to continue a verified local history. Check source(history=True) on the bundle, "
+                    "then edit from the new source ID.")
+            raise GreenwareError(
+                "PROGRAM_CHANGED",
+                f"{path.name} still matches {base[:8]}.. but a local input changed or is missing.",
+                "Compare the imported files and referenced assets with the saved revision. "
+                "Keep the original bundle. Building with new inputs can start a new history chain. "
+                "Use a separate output for the new build and edit from its reported source ID.")
         raise GreenwareError("PROGRAM_CHANGED", f"{path.name} has changed since {base[:8]}..",
                              "build it, and edit from the source id its report gives")
     if not isinstance(replacements, list) or not replacements:
@@ -337,7 +359,7 @@ def _edit_locked(program: str, base: str, replacements: list[dict], params: dict
         if n == 0:
             raise GreenwareError("EDIT_NOT_FOUND", f"replacement {i}: its old text is not in the program"
                                  + (" (after the replacements before it)" if i > 1 else ""),
-                                 "read the lines with source and copy them exactly, spaces included")
+                                 "read the lines with source and copy them exactly, spaces included. Read files as UTF-8")
         if n > 1 and not r.get("all", False):
             at, lines = new.find(old), []
             while at >= 0 and len(lines) < 10:

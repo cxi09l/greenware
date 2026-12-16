@@ -19,7 +19,15 @@ is not set up here, the delivery says so.
 Call `discover(capabilities=True)` or run `greenware discover --capabilities` here. Check the engines and
 make sure the `root` in `workspace` is your working folder. Relative paths start there. If the server points
 elsewhere or nothing answers, tell the user and use the command line here. Stop if neither route works.
-Copied revisions alone give no permission to run Python. Start received work with `first_look`.
+Copied revisions alone give no permission to run Python. Start received work with
+`greenware first_look --bundle out/model --out reviews/model`.
+
+Report actual draw calls and triangles. Keep owner limits unchanged and leave unspecified limits unset.
+Review the full sheet before close-ups. Compare the saved camera's `bundle_generation` with the current
+`measure` result before delivering custom pictures. Redraw outdated views under fresh names.
+SDK reports expose fields. Call `gw.measure.result_fields()` to list them before measuring.
+Check the outline's occupied pixels in thin views. Sampling can matter. A failed view still fails.
+For geometry, iterate `read(bundle="out/model").parts` directly.
 
 ## The evidence
 

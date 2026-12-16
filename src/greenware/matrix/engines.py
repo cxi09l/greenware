@@ -171,15 +171,40 @@ def engine_path(engine: str) -> Path:
     return path
 
 
+def _local_importers() -> Path | None:
+    override = os.environ.get("GREENWARE_IMPORTERS")
+    if override is not None:
+        return Path(override)
+    if (REPO / "src/greenware/matrix/engines.py").resolve() == Path(__file__).resolve():
+        return REPO / "importers"
+    return None
+
+
+def importer_capabilities(engines: dict[str, bool]) -> tuple[bool, list[str]]:
+    """Inspect the installed archive without creating a temporary directory."""
+    import zipfile
+    from greenware import engine_resources
+
+    def inspect(root):
+        available = (root / "shared").is_dir()
+        return available, locations.runnable(engines, root if available else None)
+
+    root = _local_importers()
+    if root is not None:
+        return inspect(root)
+    archive = Path(engine_resources.__file__).with_name("engine-resources.zip")
+    try:
+        with zipfile.ZipFile(archive) as data:
+            return inspect(zipfile.Path(data) / "importers")
+    except (OSError, zipfile.BadZipFile):
+        return False, locations.runnable(engines, None)
+
+
 def importers_root() -> Path:
     from greenware.engine_resources import packaged_root
 
-    override = os.environ.get("GREENWARE_IMPORTERS")
-    if override is not None:
-        root = Path(override)
-    elif (REPO / "src/greenware/matrix/engines.py").resolve() == Path(__file__).resolve():
-        root = REPO / "importers"
-    else:
+    root = _local_importers()
+    if root is None:
         root = packaged_root() / "importers"
     if not (root / "shared").is_dir():
         raise GreenwareError(

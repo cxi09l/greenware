@@ -141,7 +141,34 @@ def _edit_step(values: list[str], kwargs: dict) -> str:
 
 # What a JSON option's example shows.
 _JSON_EXAMPLES = {"params": """'{"seed": 2}'"""}
-_PS51 = "Windows PowerShell 5.1 strips the inner quotes: there, write each one as \\\""
+_PS51 = ("To avoid shell quoting, pass '@values.json' with UTF-8 JSON from this folder. "
+         "Windows PowerShell 5.1 strips the inner quotes: there, write each one as \\\"")
+
+
+def _json_argument(value: str, name: str) -> str:
+    """Expand only explicit file arguments on structured CLI flags, never MCP or SDK values."""
+    if not value.startswith("@"):
+        return value
+    from pathlib import Path
+    from greenware.errors import GreenwareError
+
+    try:
+        path = Path(value[1:])
+        if (path.suffix.lower() != ".json" or path.is_absolute() or path.drive or ".." in path.parts
+                or not path.resolve().is_relative_to(Path.cwd().resolve()) or not path.is_file()):
+            raise ValueError
+        with path.open("rb") as stream:
+            raw = stream.read(1_048_577)
+        if len(raw) > 1_048_576:
+            raise ValueError
+        text = raw.decode("utf-8-sig")
+        data = json.loads(text)
+        if not isinstance(data, (dict, list)):
+            raise ValueError
+        return text
+    except (OSError, ValueError, RuntimeError):
+        raise GreenwareError("BAD_ARGUMENT", f"--{name.replace('_', '-')} could not read its JSON file.",
+                             "Use '@values.json' with a UTF-8 object or array up to 1 MiB under the current folder.") from None
 
 
 def _described(fn, name: str) -> str:
@@ -172,7 +199,7 @@ def _object_help(fn, name: str, flag: str) -> str:
 
     one = "'" + json.dumps((LIST_EXAMPLES.get(name) or [{"key": "value"}])[0]) + "'"
     return (f"{_described(fn, name)} Each value is a JSON object, in single quotes: `{flag} {one} {one}`, "
-            f"`{flag} {one} {flag} {one}`, or one JSON list `{flag} '[...]'`.").strip()
+            f"`{flag} {one} {flag} {one}`, one JSON list `{flag} '[...]'`, or a UTF-8 file `{flag} '@values.json'`.").strip()
 
 
 def _objects(op, fn, name: str, given: list[str], kwargs: dict | None = None):
@@ -253,12 +280,17 @@ def _command(op):
         elif _json_typed(ann):
             json_names.add(p.name)
             ann = str | None
+            setting = Parameter(name=flag, help=f"{_described(fn, p.name)} Inline JSON or a UTF-8 file '@values.json'.")
         elif _list_item(ann) is not None:
             # Read every value as text, then split and convert here: Cyclopts alone takes `--ids a --ids b` only.
             list_items[p.name] = _list_item(ann)
             ann = list[str] if p.default is inspect.Parameter.empty else list[str] | None
             setting = Parameter(name=flag, consume_multiple=True, negative_iterable=(), help=_list_help(fn, p.name, flag, list_items[p.name]))
         params.append(p.replace(annotation=typing.Annotated[ann, setting], kind=inspect.Parameter.KEYWORD_ONLY))
+    if op.name == "discover":
+        params.append(inspect.Parameter("path", inspect.Parameter.KEYWORD_ONLY, default=None,
+                      annotation=typing.Annotated[str | None, Parameter(name="--path",
+                          help="With --capabilities, inspect this initialized workspace from its parent.")]))
     params.append(inspect.Parameter("json", inspect.Parameter.KEYWORD_ONLY, default=False,
                                     annotation=typing.Annotated[bool, Parameter(name="--json", negative=())]))
 
@@ -272,6 +304,13 @@ def _command(op):
         from greenware.ops.table import empty_item, empty_list, list_next_step, wrong_type
 
         as_json = kwargs.pop("json", False)
+        try:
+            for name in sorted(json_names | object_lists):
+                if kwargs.get(name) is not None:
+                    kwargs[name] = ([_json_argument(t, name) for t in kwargs[name]] if name in object_lists
+                                    else _json_argument(kwargs[name], name))
+        except GreenwareError as exc:
+            return _refused(exc, as_json)
         for name in whole:
             text = kwargs.get(name)
             if isinstance(text, str):
@@ -323,6 +362,23 @@ def _command(op):
                 except ValueError:
                     # The SDK's refusal of the same list, with each value that is a number read as one.
                     return _refused(wrong_type(op.name, fn, name, [_spelt(t) for t in texts]), as_json)
+        if op.name == "discover" and (folder := kwargs.pop("path", None)) is not None:
+            # CLI only. A server must always answer for its own root.
+            from contextlib import chdir
+            from greenware.ops.library import _path
+            from greenware.workspace import MARKER, _descriptor, _read
+            if not kwargs.get("capabilities"):
+                return refuse(as_json, "--path requires --capabilities",
+                              "use greenware discover --capabilities --path studio")
+            try:
+                root = _path(folder)
+                _descriptor(_read(root / MARKER))
+                with chdir(root):
+                    return _run(fn, as_json, kwargs)
+            except GreenwareError as exc:
+                return _refused(exc, as_json)
+            except (OSError, ValueError):
+                return refuse(as_json, "Cannot open the requested workspace.", "Check --path and folder access.")
         return _run(fn, as_json, kwargs)
 
     run.__name__ = op.name
@@ -365,6 +421,8 @@ def _misread(op, tokens: list[str], missing: str | None):
 
     hints = typing.get_type_hints(op.fn)
     flags = {f"--{n.replace('_', '-')}": n for n in inspect.signature(op.fn).parameters}
+    if op.name == "discover":
+        flags["--path"] = "path"
     switches = {f for f, n in flags.items() if hints.get(n) is bool or hints.get(n) == (bool | None)}
     known = set(flags) | {f"--no-{f[2:]}" for f in switches} | {"--json", "--help", "-h"}
     rest = tokens[tokens.index(op.name) + 1:] if op.name in tokens else []
@@ -481,7 +539,9 @@ def app():
     a = App(name="greenware", version=__version__, result_action="return_value",
             help="Author 3D assets as code. Use examples for editable projects, discover for the SDK guide, "
                  "importers --all-helpers for local project helpers "
-                 "and mcp to connect an agent.")
+                 "and mcp to connect an agent.\n\n"
+                 "Greenware is open source. See https://github.com/instruktlabs/greenware "
+                 "for source and CONTRIBUTING.md or https://github.com/instruktlabs/greenware/issues for bugs.")
     for op in load_all(collection=True).values():
         a.command(_command(op), name=op.name)
 

@@ -9,10 +9,10 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 from greenware.errors import GreenwareError
+from greenware.scratch import scratch_directory
 
 TIMEOUT_S = 300
 
@@ -68,7 +68,7 @@ def _sent(params) -> str:
 
 def run_program(program: Path, params: dict, *, packages: Path | None = None) -> dict:
     sent = _sent(params)
-    with tempfile.TemporaryDirectory(prefix="gw-run-") as tmp:
+    with scratch_directory(prefix="gw-run-", program=program) as tmp:
         given, out = Path(tmp) / "params.json", Path(tmp) / "record.json"
         given.write_text(sent, encoding="utf-8")  # a file: Windows takes no command longer than 32,767 characters
         env = {**os.environ, "PYTHONHASHSEED": "0", "PYTHONDONTWRITEBYTECODE": "1"}

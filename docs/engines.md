@@ -61,6 +61,12 @@ covers only the engines listed in `engines`.
 
 - Inspect the model from the front, top and side. Open each reader’s picture named in the result.
   For two or more readers, look at the comparison sheet in `matrix/matrix.png`. Read every mismatch even when the model looks plausible.
+- When a three.js asset fails only measured picture comparisons, Greenware repeats the
+  comparison once at 1024 pixels on the same GLB. The first 256-pixel comparison still
+  determines the exit code and keeps its pictures. See `checks.sampling_recheck` on
+  the engine report for the second reading. If only the smaller view fails, inspect
+  thin edges, shared pixel counts and neighbouring colours before changing geometry
+  or paint. Scenes already use 1024 pixels. Missing files and structural errors get no retry.
 - Check the receipt for each loaded GLB's SHA-256 and size. Missing comparison views count as a
   failed picture requirement. Small areas or metallic finishes can have individual measures
   left out. Read those exclusions separately.

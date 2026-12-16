@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import base64
 import json
+from contextvars import ContextVar
 from pathlib import Path
 
 import numpy as np
@@ -27,7 +28,9 @@ import numpy as np
 from greenware.matrix.engines import FRAMES
 
 VIEWS = ("front", "right", "top")
+
 SIZE = 256  # the sheet's tile size
+DETAIL_VIEW = ContextVar("greenware detailed comparison", default=False)
 SCENE_SIZE = 1024  # preserve small placements across a street or landscape
 FILE = "sheet-{}.png"
 VIEWS_FILE = "sheet-views.json"
@@ -81,7 +84,7 @@ def sun_gltf() -> np.ndarray:
 
 
 def _size(bundle):
-    return SCENE_SIZE if "scene" in bundle.sidecar else SIZE
+    return SCENE_SIZE if DETAIL_VIEW.get() or "scene" in bundle.sidecar else SIZE
 
 
 def engine_views(engine: str, bundle) -> dict:
@@ -287,6 +290,7 @@ def compare_view(engine_rgba: np.ndarray, sheet_rgba: np.ndarray, ids: np.ndarra
                 elif p["colour_pixels"]:
                     left_out[g] += f" (only {p['colour_pixels']} other pixels)"
         p["engine"] = engine_rgba[..., :3][both].mean(axis=0)
+        p["sample_pixels"] = int(both.sum())
         p["sheet"] = sheet_rgba[..., :3][both].mean(axis=0)
         p["solid"] = bool(sheet_rgba[..., 3][both].min() >= 250)
         p["compared"] = g not in metal and p.get("colour_pixels", n) >= MIN_PIXELS
@@ -321,7 +325,15 @@ def compare_view(engine_rgba: np.ndarray, sheet_rgba: np.ndarray, ids: np.ndarra
                 p["hue_off"] = round(_hue_apart(e, s), 1)
             else:
                 left_out.setdefault(g, "its hue: no clear hue in the sheet")
-    return {"outline": round(share, 4), "outline_pixels": int(differ.sum()),
+    sampling = {}
+    if round(share, 4) > PICTURE_ALLOWED["outline"]:
+        # Occupancy describes the raster alone. It is not a geometric width or a cause.
+        def coverage(mask):
+            pixels = int(mask.sum())
+            span = max(int(mask.any(axis=0).sum()), int(mask.any(axis=1).sum()), 1)
+            return {"pixels": pixels, "mean_cross_section_px": round(pixels / span, 2)}
+        sampling["sampling"] = {"sheet": coverage(covered_s), "engine": coverage(covered_e)}
+    return {**sampling, "outline": round(share, 4), "outline_pixels": int(differ.sum()),
             "outline_where": dict(sorted(where.items(), key=lambda kv: -kv[1])[:3]),
             "light_gain": None if gain is None else round(gain, 3), "parts": parts, "left_out": left_out}
 
@@ -348,6 +360,13 @@ def view_faults(view: str, engine: str, found: dict) -> list[str]:
         where = ", ".join(f"{k} {v} px" for k, v in found["outline_where"].items())
         out.append(f"pictures: {view} outline differs from the sheet's over {found['outline']:.1%} of it "
                    f"(allowed {allowed['outline']:.0%}), most over: {where}")
+        if sample := found.get("sampling"):
+            ref, got = sample["sheet"], sample["engine"]
+            out[-1] += (f". Sheet {ref['pixels']} px, {engine} {got['pixels']} px. "
+                        f"Mean occupied cross-section {ref['mean_cross_section_px']} vs "
+                        f"{got['mean_cross_section_px']} px.")
+            if min(ref["mean_cross_section_px"], got["mean_cross_section_px"]) <= 2:
+                out[-1] += " Check missing geometry and pixel sampling in this view before changing the model."
     lo, hi = allowed["light_gain"]
     if found["light_gain"] == 0:
         out.append(f"pictures: {view}: {engine} has no measurable light gain against the sheet")
@@ -372,6 +391,8 @@ def view_faults(view: str, engine: str, found: dict) -> list[str]:
         if p.get("hue_off") is not None and p["hue_off"] > allowed["hue"]:
             out.append(f"pictures: {view} part {part}'s hue is {p['hue_off']:.0f} degrees from the sheet's in {engine} "
                        f"(its colour {p['engine']}, the sheet's {p['sheet']}; allowed {allowed['hue']} degrees)")
+            if "sample_pixels" in p:
+                out[-1] += f" Compared {p['sample_pixels']} shared pixels. Check adjacent colours at this scale."
     return out
 
 

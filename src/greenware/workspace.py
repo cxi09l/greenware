@@ -76,7 +76,10 @@ def _read(path: Path):
 def _descriptor(data):
     if data is None:
         raise _invalid("This folder has no .greenware/workspace.json.")
-    row = json.loads(data)
+    try:
+        row = json.loads(data)
+    except (ValueError, RecursionError):
+        raise _invalid("Cannot read workspace settings as JSON.") from None
     if (not isinstance(row, dict) or row.get("greenware") != "workspace-1"
             or not isinstance(row.get("name"), str) or not row["name"]):
         raise _invalid("Unrecognized workspace settings.")
@@ -304,11 +307,13 @@ def _inspect(root, action, harness):
                            ok=not (missing or outdated or legacy or issues))
 
 
-def maintain(*, path: str = ".", action: str = "check", harness: str | None = None) -> WorkspaceReport:
+def maintain(*, path: str = ".", action: str = "check", harness: str | None = None,
+             probe: bool = False) -> WorkspaceReport:
     """Check an initialized workspace. Only repair or upgrade writes files.
 
     Args:
         path: the workspace root.
+        probe: also test the private local build record with a temporary file and lock. No source is approved.
         action: check, repair missing files, or upgrade unchanged setup files and restore missing ones.
         harness: the original harness name, if an older workspace has no unambiguous launcher.
     """
@@ -318,8 +323,16 @@ def maintain(*, path: str = ".", action: str = "check", harness: str | None = No
                              "Use --action check, --action repair or --action upgrade.")
     try:
         root = _path(path)
+        if probe and action != "check":
+            raise GreenwareError("BAD_ARGUMENT", "Probe is a check only.", "Use --probe without --action.")
         if action == "check":
-            return _inspect(root, action, harness)
+            report = _inspect(root, action, harness)
+            if probe:
+                from greenware.ops.trust import probe_record
+                if issue := probe_record():
+                    report.issues.append(issue)
+                    report.ok = False
+            return report
         _descriptor(_read(root / MARKER))
         with path_lock(root / MARKER, "workspace"):
             return _inspect(root, action, harness)

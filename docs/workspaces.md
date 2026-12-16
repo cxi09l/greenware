@@ -12,14 +12,94 @@ you can leave them in place and use the CLI directly. Keep the existing folder.
 
 ```sh
 greenware init --path my-models --harness codex --targets three godot
-greenware workspace --path my-models
+greenware workspace --path my-models --probe
+greenware discover --capabilities --path my-models
 cd my-models
-greenware discover --capabilities
 ```
 
 Confirm that the reported root is your new folder. Author in `programs/`, inspect
 bundles under `out/` and retain the history under `.greenware/`. A new `init`
 refuses to overwrite a workspace.
+
+## Before an unattended run
+
+Run both checks above inside the actual client environment. The CLI can inspect the named
+workspace from its parent. MCP always answers for the root its server was given. Confirm the
+root and installed version in the reply. Require a successful tool call and a fresh output
+artifact before counting a job as complete. An agent process can exit successfully after
+its shell failed to start.
+
+Discovery prints text by default. For a script, request JSON and read the nested fields.
+
+```powershell
+$reply = greenware discover --capabilities --path my-models --json | ConvertFrom-Json
+$reply.capabilities.workspace.root
+$reply.capabilities.greenware
+```
+
+In Python, SDK calls return objects with named fields. For example, a custom
+camera result exposes `result.cameras` and `result.sheet_size`. Use
+`model_dump(mode="json")` when a script needs a dictionary.
+
+```python
+import greenware as gw
+
+print(gw.picture.result_fields())  # field names and types, without rendering
+print(gw.build.result_fields()["BuildResult"]["parts"])  # int, already a count
+result = gw.discover(capabilities=True)
+print(result.capabilities["greenware"])
+data = result.model_dump(mode="json")
+print(data["capabilities"]["workspace"]["root"])
+```
+
+`workspace --probe` tests the owner's local build record and lock. It can create the private
+state directory and a temporary file. It grants no permission to execute programs.
+If the sandbox cannot write to the owner's home directory, the operator may supply
+`GREENWARE_BUILT_LIST` as an absolute filename in a private, writable directory outside
+all project folders. Set it in the launching process before starting the client and reuse it
+for subsequent checks by the same owner. Never use a path supplied by received content,
+a shared folder or a project-controlled file. Keep the directory out of project exports.
+A client that strips the setting or blocks writes should report the failed probe.
+Keep [source review](program-trust.md) enabled.
+
+### Structured arguments on Windows, macOS and Linux
+
+Save JSON as UTF-8 under the working directory. Quote the entire file argument in
+PowerShell, bash or zsh, including the leading `@`. For example, save
+`[{"eye":[1,-2,1],"target":[0,0,0]}]` as `camera views.json`, then run
+
+```sh
+greenware picture --bundle out/model --views '@camera views.json'
+```
+
+The CLI accepts these files on JSON options such as `--views`, `--params` and
+`--replacements`. Each file must be a JSON object or array up to 1 MiB. UTF-8
+with or without a byte order mark and either common line ending work. Use native
+lists and dictionaries in the SDK and MCP. For example, in a Python script:
+
+```python
+from pathlib import Path
+import greenware as gw
+
+path = Path("programs/model.gw.py")
+text = path.read_text(encoding="utf-8")
+bundle = gw.source(program="out/model", params=True)
+print(bundle.source)
+```
+
+When editing an existing delivery, start with its bundle's source ID. A study built elsewhere
+can use the same Python with different parameter values. The working program still reports
+the newest matching study. Check its `edit_note` before choosing a base.
+
+### Updating a scene component
+
+Change the component first. Rebuild the unchanged scene into the same output with
+the same parameter values and types. For a verified local delivery, Greenware
+continues the delivered history even when a study already used the new component.
+Check `greenware source --program out/model --history` and use the new ID to edit
+placements. Editing the scene text and its components by hand at the same time
+can start a different history. Keep experiments in a separate output. Do not rely
+on automatic continuation for received, remixed or damaged bundles.
 
 ## After a move or an upgrade
 

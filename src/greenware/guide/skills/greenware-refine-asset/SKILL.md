@@ -20,6 +20,17 @@ another folder, or none, or nothing answers, use the command line from this fold
 Either way, tell the user that Greenware's MCP server is not set up for it. The answer also lists the limits, such
 as replacements in one edit and the lines one `source` shows.
 
+## Before editing
+
+Preserve existing triangle and draw-call limits. Report measured costs when none were set.
+If the edit exceeds a limit, ask before relaxing it or changing it to a warning.
+Start with `greenware first_look --bundle out/model --out reviews/model` for a received model.
+Use `source(program="out/model", params=True)` for the published parameter values and base ID.
+When a placed asset changes, rebuild the unchanged scene first, with the delivered parameters
+and output. Check the bundle with `source(program="out/model", history=True)` before editing
+the layout from its new base. Keep trials in separate outputs. Read text as UTF-8.
+For CLI objects or lists use a local UTF-8 JSON file, e.g. `--replacements '@changes.json'`.
+
 ## What is available
 
 For a shape change, try `picture(bundle="out/<asset>", clay=True)` before adding surface detail.

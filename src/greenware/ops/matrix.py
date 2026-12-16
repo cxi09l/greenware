@@ -67,6 +67,8 @@ class MatrixResult(BaseModel):
                 if e.error.get("next"):
                     lines.append(f"{'':<10} next: {e.error['next']}")
             lines += [f"{'':<10} {m}" for m in e.mismatches]
+            if detail := e.checks.get("sampling_recheck"):
+                lines.append(f"{'':<10} {detail['message']}")
             if e.engine == "roblox" and e.checks.get("loaded_plan_sha256"):
                 lines.append(f"{'':<10} Studio loaded the verified asset plan {e.checks['loaded_plan_sha256'][:12]}")
                 lines.append(f"{'':<10} {e.renderer}. Editor viewport shading is unverified.")
@@ -380,7 +382,44 @@ def _engine_report(engine, bundle, out) -> tuple[EngineReport, bytes | None]:
             from greenware.ops.roblox_native import matrix_report
 
             return matrix_report(bundle, work, out, request["roles"], request["sheet"])
-        return _checked_report(engine, bundle, work, out, request["roles"], request["sheet"])
+        report, picture = _checked_report(engine, bundle, work, out, request["roles"], request["sheet"])
+        if engine == "three" and not report.ok and "scene" not in bundle.sidecar:
+            _sampling_recheck(report, bundle, work, request["roles"])
+        return report, picture
+
+
+def _sampling_recheck(report, bundle, work, roles):
+    """Re-read the same locked asset once. Never replace the first receipt or change its verdict."""
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from greenware.errors import GreenwareError
+    from greenware.matrix.sheet import DETAIL_VIEW, SCENE_SIZE, SIZE, view_faults
+
+    views = report.checks.get("pictures", {}).get("views", {})
+    faults = [fault for name, view in views.items() for fault in view_faults(name, "three", view)]
+    if not faults or report.mismatches != faults:
+        return  # Missing pictures, load errors and structural differences need other checks.
+    prefix = f"Sampling check at {SCENE_SIZE} px on the same GLB"
+    token = DETAIL_VIEW.set(True)
+    try:
+        with TemporaryDirectory(dir=work, prefix="sampling-") as folder:
+            probe = Path(folder)
+            second, _ = _checked_report("three", bundle, probe, probe, roles, {})
+            report.timing_s += second.timing_s
+            detail = {"size": SCENE_SIZE, "ok": second.ok, "mismatches": second.mismatches,
+                      "loaded": second.loaded, "pictures": second.checks.get("pictures", {})}
+            if second.ok:
+                detail["message"] = (f"{prefix} passed. The {SIZE} px comparison still failed. "
+                                     "Inspect fine edges and adjacent colours before editing the asset.")
+            else:
+                detail["message"] = f"{prefix} also failed. See checks.sampling_recheck for differences."
+    except (GreenwareError, OSError, ValueError) as error:
+        detail = {"size": SCENE_SIZE, "ok": None,
+                  "message": f"{prefix} unavailable ({type(error).__name__}). The original failure stands."}
+    finally:
+        DETAIL_VIEW.reset(token)
+    report.checks["sampling_recheck"] = detail
 
 
 def _reference(bundle, sheet: dict | None):

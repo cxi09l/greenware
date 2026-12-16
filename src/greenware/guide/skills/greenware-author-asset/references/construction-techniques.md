@@ -133,6 +133,13 @@ def build(p):
 
 ## Soft Forms
 
+- Drive adjoining surfaces from the same profile. For a curved opening, use its rim points
+  again for the liner. If the cavity has a back, connect the liner to it. Inspect the gap
+  from below and across the opening while keeping clearance for moving parts.
+- For a custom mesh, sample more densely where curvature changes. On a ring with shared vertices, sample
+  once around without repeating the first point and wrap the last face back to the first.
+  Keep neighboring rings in the same order. A twisted strip can reverse just a few faces.
+
 - `box(x, y, z, radius=...)` is a soft-edged block of exact overall size; the radius rounds every edge and corner,
   up to half the shortest side.
 - For a form that changes section or direction, `loft` takes one rounded outline per 3D `path` point, each with the

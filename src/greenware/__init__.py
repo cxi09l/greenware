@@ -1,6 +1,10 @@
-"""Build revisable 3D game assets and scenes from Python, inspect them and export glTF bundles."""
+"""Build revisable 3D game assets and scenes from Python, inspect them and export glTF bundles.
 
-__version__ = "0.1.1"
+Greenware is open source. See https://github.com/instruktlabs/greenware for
+the source and CONTRIBUTING.md or https://github.com/instruktlabs/greenware/issues for bugs.
+"""
+
+__version__ = "0.1.2"
 
 # Cache the empty implementation package before exposing the identically named SDK
 # operation. Later imports of its children then leave the lazy public binding alone.
