@@ -49,3 +49,15 @@ print(*preview.pictures)
 ```
 
 Open the returned files. Check clearances, openings, material edges and hidden surfaces. After an edit, rebuild and compare the new generation with the preview. Keep the previous camera JSON outside the output folder for a side-by-side review. Replay it using `--cameras`, `--no-follow` and a new name. A passing file check alone cannot judge the silhouette.
+
+## Locate a problem before a mesh builds
+
+Save the positions and indices of one mesh in a JSON file. Use the same zero-based triangle order as the program.
+
+```json
+{"positions":[[0,0,0],[1,0,0],[0,1,0],[0,-1,0]],"indices":[[0,1,2],[0,1,3]]}
+```
+
+Run `greenware mesh-view --path mesh.json --out inspect.png`. These two triangles traverse the same edge in the same direction. Inspect both before changing either. The command reports sample rows and draws front, side and top wireframes, including hidden edges. Omit `--out` for text only. It never overwrites an existing file.
+
+The input limit is 2 MB and 10,000 triangles. The check reports zero-area faces first, then samples edge defects and intersections. An open boundary can be intentional on a sheet. A Boolean operand must be closed. If a modifier has changed the triangle order, use the drawn coordinates to find the region instead of assuming the source row is unchanged.
