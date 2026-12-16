@@ -255,8 +255,19 @@ source GLB hashes and shows the payload hash separately, without claiming that S
 files. It measures signed bounds, per-corner normals and UV0, vertex positions, material names,
 joint endpoints, attachments, collider dimensions, weights and the actual switches.
 
+For a successful comparison, read each Studio report's `checks.studio_shutdown` in the
+matrix JSON. It lists `attempts`, `retry_reasons` and `exit_wait_seconds` in attempt order.
+Each wait starts after the script finishes and excludes output verification and forced cleanup.
+If the first editor times out during shutdown or exits with a breakpoint after producing
+verified output, Greenware discards that output. It can try one fresh place within the
+original deadline. A normal run has one wait and an empty list of retry reasons.
+
 Studio casts parallel rays into the live MeshParts with
 [EditableMesh:RaycastLocal](https://create.roblox.com/docs/reference/engine/classes/EditableMesh#RaycastLocal).
+For a single-sided part each sample continues past a backface to find the first visible
+surface in that same mesh. Two-sided parts use the first hit. A stalled ray or 64 consecutive
+backfaces on one part stop the check with an error. Very closely spaced surfaces within one
+ten-millionth of the ray length may be skipped.
 It uses their transforms, linked mesh surfaces, live image pixels, UV0, paint, normals and opacity with the sheet's
 sun and sky. Studio samples four positions per pixel so narrow trim and leaf edges
 appear in the comparison. The light model assumes a nonmetallic surface with
