@@ -395,9 +395,11 @@ def no_flat_triangles(tri: np.ndarray, *, given_normals: bool = False) -> None:
     one = len(flat) == 1
     rows = f"mesh {'triangle' if one else 'triangles'} {_shown(flat)} (rows of indices, from 0; {len(flat)} of {len(tri)})"
     said = " (the normals given with the mesh do not change that)" if given_normals else ""
+    from greenware.draw.mesh_faults import point
+    corners = ", ".join(point(v) for v in tri[flat[0]])
     raise Fault(f"{rows} {'is a zero-area triangle' if one else 'are zero-area triangles'}: "
                 f"{'its' if one else 'their'} three corners lie on one "
-                f"line or at one point{said}",
+                f"line or at one point{said}. Triangle {flat[0]} corners in mesh space: {corners}",
                 f"in the mesh's indices, delete {'that row' if one else 'those rows'}, or move "
                 f"{'its' if one else 'their'} corners apart in the positions, then build again")
 
