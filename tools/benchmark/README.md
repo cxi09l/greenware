@@ -2,6 +2,16 @@
 
 Use the [build profile](#local-build-profile) for Greenware performance and the [adapter](#authoring-trials) for an agent or another authoring tool. No benchmark data is uploaded.
 
+## Installed wheel smoke test
+
+Install a wheel in a separate, activated environment. From the matching source checkout run the command below with a new output folder. The probe invokes the installed CLI with Python's safe import path, then uses the SDK and an isolated project with its own generated MCP configuration. It authorizes no external readers.
+
+```sh
+python scripts/one_at_a_time.py python -P tools/benchmark/check_install.py ../check-installed
+```
+
+Record the OS, architecture, Python version, distribution tags, native extension availability and graphics backend. The script checks the dial preview before and after an edit, source history and discovery and measurement parity. Reader detection only records the current configuration. Run actual imports separately. Inspect the pictures in the new directory before qualifying a platform.
+
 ## Local build profile
 
 From a checkout with the locked development environment active, choose a **new** output path outside the repository for each case.
