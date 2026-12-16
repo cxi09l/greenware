@@ -159,10 +159,18 @@ local function drawStudio(model, spec)
 				if not face then return nil end
 				local data = surface(p,face)
 				if p.two or data.facing:Dot(ray)<0 then return data,hit,bary end
-				local nextFraction = (hit-origin):Dot(ray)/ray:Dot(ray)+1e-7
+				-- Studio can return the same surface at (or just behind) the
+				-- new origin after rounding to Vector3. Always move forward
+				-- from the farther of the hit and the last origin.
+				local nextFraction = math.max(fraction,(hit-origin):Dot(ray)/ray:Dot(ray))+1e-7
 				if nextFraction>=1 then return nil end
 				local nextStart = origin+ray*nextFraction
-				assert(nextFraction>fraction and nextStart~=start, "Studio could not advance past a backface")
+				if nextStart==start then
+					nextFraction+=1e-7
+					if nextFraction>=1 then return nil end
+					nextStart=origin+ray*nextFraction
+					assert(nextStart~=start, "Studio could not advance past a backface")
+				end
 				start, fraction = nextStart, nextFraction
 			end
 			error("Studio reached 64 backfaces on a single mesh ray")
