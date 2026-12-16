@@ -401,3 +401,31 @@ uses `AssetService:CreateEditableMesh()`, `Content.fromObject(mesh)` and
 import session entry points `RobloxScriptSecurity`. They are internal to Studio. The CLI runner uses
 the public mesh constructors. [Studio Importer](https://create.roblox.com/docs/studio/importer) ·
 [Roblox meshes](https://create.roblox.com/docs/parts/meshes) · [AssetService](https://create.roblox.com/docs/reference/engine/classes/AssetService)
+
+## Check the grid before opening Studio
+
+Run `greenware measure --bundle out/tile --studs` to read the rest bounds and socket
+positions in Studio XYZ. Positive Y points up and positive Z points toward the front.
+Each stud represents 0.28 metres. Rotation entries follow the position in row-major
+order. Box axes and capsule directions are unit vectors. Hulls report bounds.
+The ordinary measurement and the files on disk keep their original units.
+
+Save these constraints as `tile.json` and run
+`greenware measure --bundle out/tile --studs --grid @tile.json --json`.
+In Python and MCP pass the decoded object as `grid` to `measure`.
+
+```json
+{
+  "footprint": {"x": [-2, 2], "z": [-2, 2], "step": 1},
+  "planes": {"top": {"at": 0.25, "step": 0.25}},
+  "sockets": {"grip": {"at": [0, 0.25, 0], "step": 0.25}},
+  "tolerance": 0.0001
+}
+```
+
+The footprint checks the declared X and Z edges on the given grid and reports visible
+overhang separately. Plane names are left, right, bottom, top, front and back. Plane and
+socket rules accept a grid spacing (`step`), an expected coordinate (`at`) or both.
+All grids start at zero. Read `grid.ok` and the signed offsets for failures. Tolerance
+defaults to 0.0001 studs. A valid measurement can describe a failed constraint.
+Use a separate call for gaps, contacts or a compact report.
