@@ -44,17 +44,17 @@ def test_scratch_does_not_reuse_or_remove_existing_directory(tmp_path, monkeypat
 def test_restricted_loose_source_keeps_private_temporary_directory(tmp_path, monkeypatch):
     monkeypatch.setattr(scratch, "_restricted_windows_process", lambda: True)
     monkeypatch.setattr(scratch.tempfile, "tempdir", str(tmp_path))
-    called = []
-    original = scratch.tempfile.TemporaryDirectory
-
-    def track(*args, **kwargs):
-        called.append(kwargs["dir"])
-        return original(*args, **kwargs)
-
-    monkeypatch.setattr(scratch.tempfile, "TemporaryDirectory", track)
+    owner = tmp_path / "private"
+    monkeypatch.setenv("GREENWARE_BUILT_LIST", str(owner / "built.txt"))
     program = tmp_path / "source" / "model.gw.py"
     program.parent.mkdir()
     with scratch.scratch_directory("gw-run-", program=program) as folder:
-        assert folder.parent == tmp_path
-        assert called == [None]
+        assert folder.resolve().is_relative_to(owner.resolve())
+        assert not folder.resolve().is_relative_to(program.parent.resolve())
+        (folder / "params.json").write_text("{}")
+        with scratch.scratch_directory("gw-run-", program=program) as other:
+            assert other.resolve().is_relative_to(owner.resolve())
+            assert other != folder
+        assert not other.exists()
+        assert (folder / "params.json").read_text() == "{}"
     assert not folder.exists()
