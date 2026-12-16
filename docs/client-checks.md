@@ -11,6 +11,18 @@ The first command loads the catalog, shows Python, package and launcher paths, a
 
 The optional smoke check runs CLI discovery, builds a small test asset, verifies the resulting GLB by rebuilding it, and decodes the preview in a temporary folder. Run one smoke check at a time on a machine sharing graphics work. Both commands accept `--json`. Keep the report local or remove machine-specific paths before sharing.
 
+## What we verified for 0.1.3
+
+Each clean environment ran discovery, a build and an edit through the installed package. We checked the two saved revisions and the changed dial preview, including SDK and MCP calls. The [installed-wheel check](../tools/benchmark/README.md#installed-wheel-smoke-test) describes how to repeat this.
+
+| System | CPython | Wheel and graphics | Readers tested separately |
+| --- | --- | --- | --- |
+| Windows 11 x86-64 | 3.13.15 | Native, Vulkan on an RTX 3070 | Blender, Godot, three.js, Unity, Unreal and Roblox Studio |
+| Linux x86-64 | 3.13.14 | Native, Vulkan on integrated Radeon Vega 10 | Blender, Godot, three.js and Unity 6000.2.3f1 with glTFast 6.21.0 |
+| [macOS 15 on Apple Silicon](https://github.com/instruktlabs/greenware/actions/runs/49749477846/job/153257037600) | 3.13.17 | Portable Python wheel, Metal | None |
+
+We repeated the installed-client checks from PyPI on Windows and Linux. The macOS job built its wheel from the release source. Linux Unreal, Intel Macs and macOS editor imports remain unverified. To share a different configuration, see [the platform feedback thread](https://github.com/instruktlabs/greenware/issues/1).
+
 ## Start with the short answer
 
 ```sh
