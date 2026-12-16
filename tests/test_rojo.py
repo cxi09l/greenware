@@ -51,3 +51,13 @@ def test_byte_limit_includes_the_digest_header(tmp_path):
     with pytest.raises(GreenwareError, match="size limit"):
         _write(tmp_path, body+b"x")
     assert name.read_bytes().endswith(body)
+
+
+def test_rojo_preserves_rigid_joints_and_sockets(workspace):
+    built = sdk("build", program="programs/bracket.gw.py")
+    result = sdk("roblox", bundle=built["bundle"], rojo=True)
+    assert "script" in result, result
+    module = Path(result["script"]).read_text(encoding="utf-8")
+    assert '"name":"socket_tip"' in module
+    assert '"node":"arm"' in module
+    assert '"role":' in module

@@ -63,8 +63,12 @@ def prepare(bundle):
 
     with open_bundle(bundle, runtime=True) as stored:
         plan = asset_plan(stored)
-        path = _write(stored.path, module(plan))
         levels = plan["levels"]
+        if any(p["values"] for row in levels for p in row["primitives"]):
+            plan["skipped"].append("named vertex values in local Play")
+        for field in json.loads(plan["gameplay_json"]):
+            plan["skipped"].append(f"gameplay metadata in local Play: {field}")
+        path = _write(stored.path, module(plan))
         return RobloxPreview(asset=stored.asset, bundle_generation=stored.generation, level=0, script=shown(path),
                              mesh_parts=sum(row["mesh_parts"] for row in levels), levels=len(levels),
                              triangles=sum(len(p["indices"])//3 for row in levels for p in row["primitives"]),

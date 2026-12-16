@@ -468,5 +468,7 @@ temporary meshes on the server and asks Studio to bind session content before
 releasing the editables. It never uploads assets. Check client visibility in
 your own local session. The module is limited to 195,000 UTF-8 bytes including
 loader and data. Use rigid geometry with solid colours or vertex paint.
+Named vertex values and gameplay metadata such as mass and surface are unavailable in
+the local Play API. Sockets, authored joints and collision shapes stay on the model.
 Use `--editable` instead for rigs, base maps and in-place Studio revisions.
 A new local Play session picks up a regenerated module.
