@@ -33,3 +33,64 @@ jobs:
           npm ci --ignore-scripts
           npm run typecheck
           npm test
+  macos-client:
+    if: github.repository == 'instruktlabs/greenware' && github.event_name == 'pull_request'
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify Apple Silicon and the pinned uv archive
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          asset=uv-aarch64-apple-darwin.tar.gz
+          curl --fail --location --silent --show-error --retry 3 -o "$asset" "https://github.com/astral-sh/uv/releases/download/0.12.17/$asset"
+          echo "85f00cbdc6dd3e97eba4c31b4d014375a9fdfe8f570023b84e5102fc3456896b  $asset" | shasum -a 256 -c -
+          tar -xzf "$asset" uv-aarch64-apple-darwin/uv
+          echo "$RUNNER_TEMP/uv-aarch64-apple-darwin" >> "$GITHUB_PATH"
+      - name: Build and install the portable wheel with locked dependencies
+        run: |
+          set -euo pipefail
+          export UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/client"
+          export PATH="$(find "$RUNNER_TOOL_CACHE/Python" -type d -path '*/3.13.*/arm64/bin' | head -1):$PATH"
+          uv sync --locked --no-install-project --no-dev --python 3.13
+          uv build --wheel --out-dir "$RUNNER_TEMP/wheels" --python "$UV_PROJECT_ENVIRONMENT/bin/python"
+          uv pip install --no-index --no-deps --python "$UV_PROJECT_ENVIRONMENT/bin/python" "$RUNNER_TEMP"/wheels/*-py3-none-any.whl
+          uv pip check --python "$UV_PROJECT_ENVIRONMENT/bin/python"
+          echo "$UV_PROJECT_ENVIRONMENT/bin" >> "$GITHUB_PATH"
+      - name: Exercise discovery and check for a graphics adapter
+        id: graphics
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          python -P -m greenware doctor
+          python -P -m greenware discover --capabilities --brief
+          python -P - <<'PY'
+          import os
+          from pathlib import Path
+          import wgpu
+          adapters = wgpu.gpu.enumerate_adapters_sync()
+          for adapter in adapters:
+              print(adapter.info["adapter_type"], adapter.info["backend_type"])
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as out:
+              print("available=" + ("yes" if adapters else "no"), file=out)
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as report:
+              if not adapters:
+                  print("Install and discovery passed. No WebGPU adapter. Drawing, editing and MCP remain unverified.", file=report)
+              else:
+                  gpu = any(a.info["adapter_type"] in ("IntegratedGPU", "DiscreteGPU", "VirtualGPU") for a in adapters)
+                  print("WebGPU hardware or virtual GPU detected." if gpu else "WebGPU software adapter only.", file=report)
+          PY
+      - name: Verify an edit, its history and the saved camera
+        if: steps.graphics.outputs.available == 'yes'
+        run: |
+          set -euo pipefail
+          python -P scripts/one_at_a_time.py python -P tools/benchmark/check_install.py "$RUNNER_TEMP/mac-smoke"
+          echo 'Portable client passed the build, edit, picture and MCP checks.' >> "$GITHUB_STEP_SUMMARY"

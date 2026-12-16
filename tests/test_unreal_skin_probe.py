@@ -1,10 +1,35 @@
-"""An installed wheel carries a native skin probe for a matching Unreal editor build."""
+"""Check file installation separately from loading the compiled probe in Unreal."""
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 
 from greenware.unreal_probe import install
+
+
+@pytest.fixture(autouse=True)
+def probe_files(tmp_path, monkeypatch):
+    """Use the local Win64 build when present. Public distributions supply only source."""
+    from greenware import unreal_probe
+
+    # These tests exercise PACKAGE against a simulated editor, independent of user settings.
+    monkeypatch.delenv(unreal_probe.BUILT, raising=False)
+    if (unreal_probe.PACKAGE / "Binaries/Win64").exists():
+        return  # An incomplete local build should fail the tests.
+
+    package = tmp_path / unreal_probe.NAME
+    for relative in unreal_probe.SOURCE:
+        dest = package / relative
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(unreal_probe.PACKAGE / relative, dest)
+    binaries = package / "Binaries/Win64"
+    binaries.mkdir(parents=True)
+    module = "UnrealEditor-GreenwareSkinProbe.dll"
+    (binaries / module).write_bytes(b"fixture for byte comparison only")
+    manifest = {"BuildId": "test-editor", "Modules": {unreal_probe.NAME: module}}
+    (binaries / "UnrealEditor.modules").write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr(unreal_probe, "PACKAGE", package)
 
 
 def make_project(tmp_path):

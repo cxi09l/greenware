@@ -5,8 +5,12 @@ import os
 import shutil
 import tempfile
 import uuid
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 from pathlib import Path
+
+
+_snapshot: ContextVar[Path | None] = ContextVar("greenware_check_snapshot", default=None)
 
 
 def _restricted_windows_process() -> bool:
@@ -33,7 +37,12 @@ def scratch_directory(prefix: str, *, parent: Path | None = None, program: Path 
         from greenware.ops.revisions import workspace_of
 
         # Never inherit permissions from an arbitrary system temporary folder.
-        local = workspace_of(program)
+        snapshot = _snapshot.get()
+        if snapshot is not None and program.resolve().is_relative_to(snapshot):
+            # Keep child inputs and results out of the inspected source tree.
+            local = snapshot.parent
+        else:
+            local = workspace_of(program)
     if not restricted or local is None:
         with tempfile.TemporaryDirectory(prefix=prefix, dir=parent, ignore_cleanup_errors=ignore_cleanup_errors) as tmp:
             yield Path(tmp)
@@ -44,3 +53,24 @@ def scratch_directory(prefix: str, *, parent: Path | None = None, program: Path 
         yield directory
     finally:
         shutil.rmtree(directory, ignore_errors=ignore_cleanup_errors)
+
+
+@contextmanager
+def restricted_check_directory():
+    """Stage only in owner storage. A received folder cannot choose the scratch parent."""
+    from greenware.errors import GreenwareError
+    from greenware.ops.trust import _record
+
+    with ExitStack() as stack:
+        try:
+            owner = _record().parent
+            owner.mkdir(parents=True, exist_ok=True)
+            folder = stack.enter_context(scratch_directory("gw-check-", parent=owner)).resolve()
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise GreenwareError("WORKSPACE_WRITE_FAILED", "cannot prepare a temporary copy for check",
+                                 "allow writes to private Greenware state outside the project and retry") from exc
+        token = _snapshot.set(folder)
+        try:
+            yield folder
+        finally:
+            _snapshot.reset(token)

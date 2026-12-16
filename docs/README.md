@@ -6,6 +6,9 @@ Explore a finished scene, study one component or follow the [optional revision t
 
 ## Choose the next task
 
+For environment checks, compact output and preview commands, see [Check a Greenware client](client-checks.md).
+For curved seams, thickness and backing surfaces, see [Fit a trim piece](fitted-openings.md).
+
 | I want to… | Start here | Check before moving on |
 | --- | --- | --- |
 | Give an agent a brief | [Author a model](authoring.md) | Open the PNGs and compare one measured dimension to the brief. |

@@ -58,7 +58,8 @@ def to_manifold(mesh: Mesh, values: tuple[str, ...] = (), colours: bool = False)
                                 merge_from_vert=frm, merge_to_vert=to)).as_original()
     if solid.status() != m3.Error.NoError:
         # manifold3d says this of a hole, of an edge three triangles share, and of two neighbours wound opposite ways.
-        raise Fault(f"the shape is not closed: {solid.status().name}",
+        from greenware.draw.mesh_faults import location
+        raise Fault(f"the shape is not closed: {solid.status().name}{location(mesh, frm, to)}",
                     "cut, join and intersect take closed shapes only, never an open sheet. In a mesh(), every edge must "
                     "be the border of exactly two triangles: fill the holes, give triangles that meet the same "
                     "positions, and wind every triangle counter-clockwise seen from outside (one wound the other way "

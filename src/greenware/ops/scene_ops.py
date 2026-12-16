@@ -611,8 +611,6 @@ def verified_programs(held: Path, scene: str, snapshot: Path | None, *, inputs_o
 
 
 def check_scene(folder: Path, scene: str, trust: bool) -> SceneCheckResult:
-    import tempfile
-
     from greenware.bundle.scene import glb_name, sidecar_name
     from greenware.bundle.scene import scene_fingerprint
     from greenware.bundle.storage import bundle_session
@@ -620,11 +618,12 @@ def check_scene(folder: Path, scene: str, trust: bool) -> SceneCheckResult:
     from greenware.measure.coherence import issues
     from greenware.measure.report import cut_by_size
     from greenware.ops.build import run_checked
+    from greenware.ops.check import _check_directory
     from greenware.ops.paths import resolve, shown
     from greenware.ops.scene import _draw, run_scene, scene_files
     from greenware.ops.trust import require_source
 
-    with bundle_session(folder) as held, tempfile.TemporaryDirectory(prefix="gw-check-") as tmp:
+    with bundle_session(folder) as held, _check_directory() as tmp:
         snapshot = Path(tmp).resolve()
         found, record, program = verified_programs(held, scene, snapshot, trusted=trust)
         execution = require_source(record["source"], held / program, trust, snapshot)
