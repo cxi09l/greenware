@@ -227,6 +227,14 @@ def verified_inputs(folder: Path, side: dict, inventory: dict, inputs):
     return text, held, recorded_params, recipe["id"] if recipe else None, merge
 
 
+def _check_directory():
+    from greenware.scratch import _restricted_windows_process, restricted_check_directory
+
+    if _restricted_windows_process():
+        return restricted_check_directory()
+    return TemporaryDirectory(prefix="gw-check-")
+
+
 @operation("check")
 def check(bundle: str, program: str | None = None, params: dict | None = None,
           require_same_recipe: bool = False, against: str | None = None,
@@ -270,7 +278,7 @@ def check(bundle: str, program: str | None = None, params: dict | None = None,
         return check_scene(folder, scene, trust)
     if not folder.is_dir():
         raise GreenwareError("NO_BUNDLE", f"no bundle folder at {shown(folder)}", "give the folder build wrote, out/<asset>")
-    with TemporaryDirectory(prefix="gw-check-") as tmp:
+    with _check_directory() as tmp:
         # Match the resolved program path even when the system temp root is an alias (/var on macOS).
         snapshot = Path(tmp).resolve()
         from greenware.record.received import Inputs

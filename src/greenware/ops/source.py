@@ -271,9 +271,9 @@ def _write_program(path, raw: bytes) -> None:
     import os
     import shutil
     from pathlib import Path
-    from tempfile import TemporaryDirectory
+    from greenware.scratch import scratch_directory
 
-    with TemporaryDirectory(prefix=".gw-edit-", dir=path.parent) as directory:
+    with scratch_directory(prefix=".gw-edit-", parent=path.parent) as directory:
         pending = Path(directory) / path.name
         pending.write_bytes(raw)
         shutil.copymode(path, pending)
