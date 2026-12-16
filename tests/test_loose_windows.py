@@ -58,3 +58,33 @@ def test_loose_scratch_cleans_up_after_program_error(tmp_path, monkeypatch):
             (folder / "data").write_bytes(b"bytes")
             raise PermissionError("program error")
     assert not folder.exists()
+
+
+def test_loose_scratch_cannot_be_a_sibling_of_the_program(tmp_path, monkeypatch):
+    owner = tmp_path / "private"
+    source = owner / "scratch"
+    source.mkdir(parents=True)
+    program = source / "model.gw.py"
+    program.write_bytes(b"preserved")
+    monkeypatch.setattr(scratch, "_restricted_windows_process", lambda: True)
+    monkeypatch.setenv("GREENWARE_BUILT_LIST", str(owner / "built.txt"))
+    with pytest.raises(GreenwareError) as error:
+        with scratch.scratch_directory("gw-run-", program=program):
+            pytest.fail("created a run directory beside the source")
+    assert error.value.code == "WORKSPACE_WRITE_FAILED"
+    assert list(source.iterdir()) == [program]
+    assert program.read_bytes() == b"preserved"
+
+
+@pytest.mark.parametrize("filename", ["scratch", "Scratch"])
+def test_loose_scratch_leaves_the_record_filename_available(tmp_path, monkeypatch, filename):
+    record = tmp_path / "private" / filename
+    monkeypatch.setattr(scratch, "_restricted_windows_process", lambda: True)
+    monkeypatch.setenv("GREENWARE_BUILT_LIST", str(record))
+    with scratch.scratch_directory("gw-run-", program=tmp_path / "source/object.gw.py") as folder:
+        assert folder.is_relative_to(record.parent)
+        assert folder.parent.name.casefold() != filename.casefold()
+        assert not record.exists()
+        record.write_bytes(b"record")
+    assert not folder.exists()
+    assert record.read_bytes() == b"record"

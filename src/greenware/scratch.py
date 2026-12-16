@@ -29,9 +29,11 @@ def _loose_scratch(program: Path, name: str) -> Path:
     from greenware.ops.trust import _record
 
     try:
-        owner = _record().parent.resolve()
-        root = owner / "scratch"
-        if (owner.is_relative_to(program.resolve().parent) or root.resolve() != root
+        record = _record()
+        owner = record.parent.resolve()
+        # The operator may choose "scratch" as the build record's filename.
+        root = owner / ("run-scratch" if record.name.casefold() == "scratch" else "scratch")
+        if (root.is_relative_to(program.resolve().parent) or root.resolve() != root
                 or workspace_of(root / name) is not None):
             raise ValueError("unsafe scratch parent")
         root.mkdir(parents=True, exist_ok=True)
