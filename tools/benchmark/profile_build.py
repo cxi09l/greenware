@@ -134,7 +134,7 @@ def changes(gw, name):
     text = child.read_text(encoding="utf8").replace('"ticks": 12', '"ticks": 120')
     child.write_text(text, encoding="utf8")
     if name == "display":
-        # The scene is edited explicitly so it can name its parent. A bare build is a new root.
+        # Name the parent explicitly instead of inferring lineage from the output directory.
         before, after = '"housing.gw.py"', '"changed/housing.gw.py"'
         changed = child.parent / "changed"
         changed.mkdir()
@@ -170,6 +170,8 @@ def changes(gw, name):
         gw.edit(program=program, base=edited_source, replacements=[{"old": after, "new": rejected}])
     except gw.GreenwareError as problem:
         record("rejected", code=problem.code)
+        if problem.code != ("NO_PROGRAM" if name == "display" else "PROGRAM_FAILED"):
+            raise
     else:
         raise ValueError("invalid input was accepted")
     if kept != Path(program).read_bytes():

@@ -83,7 +83,7 @@ def inspect_export(path):
             if not isinstance(doc, dict) or not doc.get("meshes"):
                 return None
         return file_hash(path)
-    except (OSError, ValueError, struct.error):
+    except (OSError, ValueError, RecursionError, struct.error):
         return None
 
 
@@ -179,7 +179,7 @@ def run(config, root, workspace):
         try:
             report.update(metrics(stats, rates))
             report["accounted"] = True
-        except (ValueError, KeyError, TypeError, OverflowError, OSError):
+        except (ValueError, KeyError, TypeError, OverflowError, OSError, RecursionError):
             report["accounted"] = False
         (dest / "receipt.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf8")
     return report
