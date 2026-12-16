@@ -22,6 +22,11 @@ as replacements in one edit and the lines one `source` shows.
 
 ## Before editing
 
+Open the current sheet and use `greenware picture --bundle out/<asset> --kind orbit --name before`.
+After rebuilding, match the preview's `bundle_generation` to the build and open the new images.
+For a close view save `[{"at":"lid","from":"front_right","fit":true}]` in `views.json`, replacing
+`lid` with your group. Use `--views '@views.json'` or `gw.picture(bundle=path, views=views)`.
+
 Preserve existing triangle and draw-call limits. Report measured costs when none were set.
 If the edit exceeds a limit, ask before relaxing it or changing it to a warning.
 Start with `greenware first_look --bundle out/model --out reviews/model` for a received model.

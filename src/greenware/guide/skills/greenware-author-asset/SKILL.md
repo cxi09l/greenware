@@ -47,8 +47,8 @@ The default merges by material. Use `merge="group"` for a slot per group with on
   `picture(bundle="out/<asset>", clay=True)` for the silhouette. Check spacing from above, the side and below.
   Close unintended sightlines behind openings. Clay hides transparency. Check glass and recessed
   lights in color from a low angle so trim cannot hide them.
-- **Pictures.** `sheet.png` shows six sides, each far level at its distance and close up, and a 1.75 m figure.
-  Use `kind="orbit"` to look around a model, `views` for your own cameras (below).
+- **Pictures.** Open the new `sheet.png` after each build. Use `kind="orbit"` for all angles or
+  `views` for details. Match `bundle_generation` before delivery.
 - **Textures.** A material's `base_map` lies on a part by its UVs. `asset.unwrap(groups, texels_per_metre=...)`
   lays those groups flat into one image at that density, seams at the creases (the unwrap extra, xatlas); `measure`
   reports the density each group gets under `uvs`.
