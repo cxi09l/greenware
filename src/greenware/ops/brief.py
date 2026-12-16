@@ -83,7 +83,7 @@ def measurements(data: dict) -> Brief:
     facts = {"units": "m", **_small(data, "asset", "scene", "bundle_generation", "totals", "bounds", "gap")}
     targets = sorted(data.get("targets", []), key=lambda x: x.get("passed", True))
     rows = {"targets": targets,
-            "levels": [_small(lv, "level", "triangles", "draw_calls", "bounds") for lv in data.get("levels", [])]}
+            "levels": [_small(lv, "level", "triangles", "draw_calls", "bounds_m") for lv in data.get("levels", [])]}
     for key in ("self_crossing", "shows_through", "inside_not_checked", "warnings", "gaps", "assets",
                 "placements", "groups", "attachments", "glow", "uvs", "texel_density"):
         if key in data or data.get(key + "_not_shown"):
