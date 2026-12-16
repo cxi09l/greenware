@@ -80,3 +80,12 @@ def test_only_shared_opaque_samples_count_towards_the_minimum(count):
     assert body["gain_pixels"] == (0 if count == 29 else 30)
     assert report["outline_pixels"] == 1
     assert (report["light_gain"] == 0.625) == (count == 29)
+
+
+@pytest.mark.parametrize("gain, fails", [(0.70, False), (0.699, True), (0.624, True)])
+def test_light_gain_lower_bound_allows_0_70_and_rejects_below(gain, fails):
+    report = {"outline": 0.0, "outline_where": {}, "light_gain": gain, "parts": {}}
+    faults = view_faults("front", "godot", report)
+    assert any("draws the whole view" in fault for fault in faults) == fails
+    if fails:
+        assert any("allowed 0.62 to 1.43" in fault for fault in faults)

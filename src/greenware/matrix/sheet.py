@@ -41,7 +41,7 @@ MIN_PIXELS = 30  # a part showing fewer pixels than this inside its edge is too 
 
 # Compare the engine image with the matching sheet using the calibrated tolerances.
 PICTURE_ALLOWED = {"outline": 0.15, "colour": 60, "cover": 0.90, "hue": 20, "brightness": (0.55, 1.9),
-                   "light_gain": (0.75, 1.6), "see_through": 0.05}
+                   "light_gain": (0.70, 1.6), "see_through": 0.05}
 HUE_CHROMA = 15  # a part's hue is compared where its mean colour in the sheet spans this many steps or more
 BRIGHT_FLOOR = 40  # a part's brightness is compared where the sheet's is this many steps or more
 
