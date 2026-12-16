@@ -33,3 +33,18 @@ Median internal CLI build stages follow. Start and discovery include command par
 For a future cache, separate geometry reuse from publication. Include source bytes, transitive inputs, parameters, material assignments, merge mode, version, backend and trust scope in the key. Invalidate dependent scene nodes on a changed child. Always validate and record the correct parent before replacing a bundle. A previous file in the output folder alone cannot establish lineage.
 
 Avoid a machine-wide persistent renderer. Keep one owner per workspace and process, serialize GPU work under the drawing queue, bound retained device and texture resources, and release them when the process exits. If the process crashes or a device is lost, discard its state and start fresh from a checked bundle. A service would also need an idle timeout, memory limits, crash and shutdown tests, and invalidation for cameras, materials and bundle generation. These experiments did not qualify a service.
+
+## CLI authoring and revision trials for 0.1.3
+
+Four fresh Codex CLI 0.174.0 sessions used the published Windows wheel, CPython 3.13, Vulkan on an RTX 3070 and GPT-6.3 Astra at medium effort. Each session had one task, CLI access and no connectors. Each edit started with a copy of the previous source. The [runner](README.md#authoring-trials) ran one job at a time after installation and queue wait. We checked input hashes, the copied GLB against its bundle and the final source against the bundled program after newline normalization.
+
+| Task | Export (s) | Wall (s) | Build calls | Build time (s) | Fresh input | Cache reads | Output | Of which reasoning | Est. USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Radio, recovered | 352.8 | 358.7 | 5 | 42.6 | 36,618 | 1,137,207 | 5,464 | 355 | 0.966 |
+| Fold handle, recolor knobs, refine feet | 76.2 | 82.5 | 1 | 10.9 | 23,664 | 224,082 | 1,405 | 18 | 0.335 |
+| Ribbed planter with jade plant | 139.0 | 143.8 | 1 | 9.2 | 26,887 | 242,579 | 3,356 | 57 | 0.446 |
+| Widen saucer and add band | 85.0 | 91.9 | 1 | 9.2 | 15,949 | 170,039 | 1,823 | 57 | 0.269 |
+
+Export is time to the first valid copy at the requested destination. Wall time includes discovery, verification and the final response. Build time sums elapsed command intervals, including failures. The radio started with a loose file. Two ordinary builds failed with [a Windows temporary folder error](https://github.com/instruktlabs/greenware/issues/20). The agent worked around it inside its process and built three times. A trace audit corrected a help command counted as a build and three missed wrapped calls. The other sessions used initialized workspaces and each succeeded with one ordinary build.
+
+The trial rates recorded on 15 December 2026 were $8 per million fresh input tokens, $0.40 per million cached input tokens and $40 per million output tokens. No cache writes were reported separately. These are estimates. The small sample and setup change limit comparisons across rows.

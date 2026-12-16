@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, PrivateAttr
 from greenware.ops.scene_ops import SceneMeasureResult
 from greenware.ops.brief import Brief, measurements
 from greenware.ops.table import operation
+from greenware.ops.studio_grid import StudioMeasure
 
 
 class MeasureResult(BaseModel):
@@ -315,7 +316,8 @@ class MeasureResult(BaseModel):
 @operation("measure")
 def measure(bundle: str, gap: list[str] | None = None, level: int = 0,
             detail: str = "summary", gaps: list[str] | None = None,
-            contacts: bool = False, brief: bool = False) -> MeasureResult | SceneMeasureResult | Brief:
+            contacts: bool = False, brief: bool = False, studs: bool = False,
+            grid: dict | None = None) -> MeasureResult | SceneMeasureResult | Brief | StudioMeasure:
     """Measure the stored mesh at rest, or the gap between two parts, in metres.
 
     Without a gap it answers, beside each level's measures: each group's bounds; each attachment point's place
@@ -334,12 +336,23 @@ def measure(bundle: str, gap: list[str] | None = None, level: int = 0,
         contacts: show separate sets of parts at rest, including unparented parts. One part counts once.
             Surface gaps up to 0.01 mm count as contact. Ask for detail full for every set and part ID.
         level: the level of a gap or contact query, starting at zero.
+        studs: give a single asset's Studio XYZ bounds, sockets and colliders in studs.
+        grid: optional Studio constraints in studs. Pass footprint with x and z intervals and step,
+            or planes and sockets by name with step or at. Tolerance defaults to 0.0001 studs.
         brief: return compact counts and whole samples, with failed targets first.
         detail: summary (the build report's: counts, and open parts by group; the crossing parts, attachment
             points and groups that fit its share of characters, with how many were left out) or full (every
             part's closure, the silhouettes, the 1.2 m strip cover bands, and every row with every field; it has
             no size limit, and leads with its size).
     """
+    if studs or grid is not None:
+        from greenware.errors import GreenwareError
+        from greenware.ops.studio_grid import studio_measure
+
+        if gap is not None or gaps is not None or contacts or brief or detail != "summary":
+            raise GreenwareError("BAD_ARGUMENT", "Studio projection is a separate measurement",
+                                 "use studs or grid with bundle and optional level only")
+        return studio_measure(bundle, level, grid)
     result = _measure(bundle, gap, level, detail, gaps, contacts)
     return measurements(result.model_dump()) if brief else result
 

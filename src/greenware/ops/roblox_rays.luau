@@ -148,6 +148,33 @@ local function drawStudio(model, spec)
 		local corner = eye+(up-right)*(height/2-.5/stretch)
 		local pixels = buffer.create(size*size*4)
 		local drawn, queries = 0,0
+		-- A culled triangle may hide a visible face in this very same MeshPart.
+		-- Stay on the original segment, with a small step in local ray units.
+		local function visible(p,origin)
+			local ray = p.ray
+			local start, fraction = origin, 0
+			for layer=1,64 do
+				queries+=1
+				local face,hit,bary = p.mesh:RaycastLocal(start,ray*(1-fraction))
+				if not face then return nil end
+				local data = surface(p,face)
+				if p.two or data.facing:Dot(ray)<0 then return data,hit,bary end
+				-- Studio can return the same surface at (or just behind) the
+				-- new origin after rounding to Vector3. Always move forward
+				-- from the farther of the hit and the last origin.
+				local nextFraction = math.max(fraction,(hit-origin):Dot(ray)/ray:Dot(ray))+1e-7
+				if nextFraction>=1 then return nil end
+				local nextStart = origin+ray*nextFraction
+				if nextStart==start then
+					nextFraction+=1e-7
+					if nextFraction>=1 then return nil end
+					nextStart=origin+ray*nextFraction
+					assert(nextStart~=start, "Studio could not advance past a backface")
+				end
+				start, fraction = nextStart, nextFraction
+			end
+			error("Studio reached 64 backfaces on a single mesh ray")
+		end
 		for _,p in ipairs(parts) do
 			local half, r = p.size/2, p.cf
 			local function bounds(axis)
@@ -180,14 +207,11 @@ local function drawStudio(model, spec)
 					local chosen, best, info, coord, world
 					for _,p in ipairs(active) do
 						if x<p.x1 or x>p.x2 then continue end
-						queries+=1
-						local face,hit,bary = p.mesh:RaycastLocal(p.line+p.dx*x+p.offsets[index],p.ray)
-						if not face then continue end
+						local data,hit,bary = visible(p,p.line+p.dx*x+p.offsets[index])
+						if not data then continue end
 						local position = p.cf:PointToWorldSpace(hit*p.scale)
 						local d = (eye-position):Dot(back)
 						if best and best<d then continue end
-						local data = surface(p,face)
-						if not p.two and data.facing:Dot(p.ray)>=0 then continue end
 						chosen, best, info, coord, world = p,d,data,bary,position
 					end
 					if chosen then

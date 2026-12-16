@@ -394,7 +394,7 @@ def _file_in_use(destination: Path) -> GreenwareError:
 
 
 @contextmanager
-def report_workspace(out: Path):
+def report_workspace(out: Path, *, panels=None):
     """Keep the comparable receipt and its pictures private until the complete report is ready."""
     out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -414,8 +414,16 @@ def report_workspace(out: Path):
             raise
         else:
             publish(work, out, passed=True)
+            if panels is not None:
+                panels["complete"] = True
         finally:
-            shutil.rmtree(work, ignore_errors=True)
+            try:
+                if panels is not None:
+                    from greenware.matrix.sampling import publish_panels
+
+                    publish_panels(work, out, panels["checks"] if panels.get("complete") else {})
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
 
 
 def publish(work: Path, out: Path, *, passed: bool) -> None:

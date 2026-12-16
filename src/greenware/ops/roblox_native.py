@@ -90,20 +90,27 @@ class _ShutdownFailure(Exception):
     """Windows Studio stalled or reported a breakpoint after a verified local script."""
 
 
-def _execute(code: str, *, test_place: bytes | None = None, timeout=120) -> dict[str, bytes]:
+def _execute(code: str, *, test_place: bytes | None = None, timeout=120,
+             timing: dict | None = None) -> dict[str, bytes]:
     deadline = time.monotonic() + timeout
+    waits, reasons = [], []
     for attempt in range(2):
         try:
-            return _once(code, test_place=test_place, timeout=timeout, deadline=deadline)
+            result = _once(code, test_place=test_place, timeout=timeout, deadline=deadline, waits=waits)
+            if timing is not None:
+                timing.update(attempts=attempt+1, retry_reasons=reasons, exit_wait_seconds=waits)
+            return result
         except _ShutdownFailure as error:
             why = str(error) or "failure"
             if attempt or deadline - time.monotonic() < 10:
                 raise _failed(f"stopped on shutdown ({why}). No result was published") from None
+            reasons.append("breakpoint" if why == "0x80000003" else "timeout")
             warnings.warn(f"Studio stopped on shutdown ({why}). Discarding that output and rerunning once "
                           "in a fresh local place.", RuntimeWarning, stacklevel=2)
 
 
-def _once(code: str, *, test_place: bytes | None, timeout: float, deadline: float) -> dict[str, bytes]:
+def _once(code: str, *, test_place: bytes | None, timeout: float, deadline: float,
+          waits: list[float]) -> dict[str, bytes]:
     """Execute only package-generated code. A test may supply a snapshot it just created."""
     from greenware.ops.roblox_studio_path import studio_path
 
@@ -133,7 +140,12 @@ def _once(code: str, *, test_place: bytes | None, timeout: float, deadline: floa
                     # Studio can hang in its own shutdown even after the Luau and mesh cleanup have
                     # completed. Bound only our own disposable CLI child. Require all block digests.
                     try:
-                        status = job.wait(timeout=max(.1, min(15., deadline - time.monotonic())))
+                        # Count only the exit wait after the script marker, excluding log checks and cleanup.
+                        start = time.monotonic()
+                        try:
+                            status = job.wait(timeout=max(.1, min(15., deadline - start)))
+                        finally:
+                            waits.append(round(time.monotonic() - start, 6))
                         if status == 0x80000003:
                             _read_output(log)  # only ever retry a complete, error-free script
                             raise _ShutdownFailure("0x80000003")
@@ -241,10 +253,12 @@ def observe(plan, work: Path, *, bundle=None, roles=None):
     else:
         code += 'output("model", game:GetService("SerializationService"):SerializeInstancesAsync({asset}))\n'
     code += 'output("receipt", buffer.fromstring(game:GetService("HttpService"):JSONEncode(receipt)))\n'
-    rows = _execute(code)
+    timing = {}
+    rows = _execute(code, timing=timing)
     try:
         observed = json.loads(rows["receipt"])
         checks = verify(plan, observed, roles)
+        checks["studio_shutdown"] = timing
     except (ValueError, KeyError, TypeError, AttributeError, IndexError, ArithmeticError) as exc:
         raise _failed("returned an incomplete native receipt") from exc
     if bundle is not None:

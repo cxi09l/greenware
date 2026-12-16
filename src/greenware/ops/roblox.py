@@ -9,7 +9,7 @@ import tempfile
 from importlib.resources import files
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from greenware.errors import GreenwareError
 from greenware.ops.paths import shown
@@ -34,8 +34,12 @@ class RobloxPreview(BaseModel):
     editable: bool = False
     levels: int = 1
     model: str = ""
+    rojo_sha256: str | None = Field(default=None, exclude_if=lambda v: v is None)
 
     def text(self) -> str:
+        if self.rojo_sha256:
+            return (f"{self.asset}, local Rojo server module {self.script}\nSHA-256 {self.rojo_sha256}\n"
+                    f"Unpublished Play only. Omits {', '.join(self.skipped)}")
         summary = f"{self.asset}, level {self.level}: {self.mesh_parts} mesh parts, {self.triangles} triangles"
         if self.editable:
             summary = f"{self.asset}, {self.levels} levels in all, {self.mesh_parts} mesh parts, {self.triangles} triangles"
@@ -223,7 +227,8 @@ def _verify_receipt(plan: dict, receipt: dict) -> None:
 
 
 @operation("roblox", targets=("roblox",))
-def roblox(bundle: str, level: int = 0, run: bool = False, editable: bool = False) -> RobloxPreview:
+def roblox(bundle: str, level: int = 0, run: bool = False, editable: bool = False,
+           rojo: bool = False) -> RobloxPreview:
     """Make a local Studio preview or an editable model. Measure it with run.
 
     Args:
@@ -231,9 +236,17 @@ def roblox(bundle: str, level: int = 0, run: bool = False, editable: bool = Fals
         level: which level to preview, starting at 0 for the nearest.
         run: measure in a fresh unpublished place, also save an editable model when requested.
         editable: include all levels and a saved-place restore and update helper.
+        rojo: generate a server module for rigid props in unpublished local Play.
     """
     from greenware.bundle.read import open_bundle
 
+    if rojo:
+        from greenware.ops.rojo import prepare as prepare_rojo
+
+        if level or run or editable:
+            raise GreenwareError("BAD_ARGUMENT", "local Rojo generates a server module for every level",
+                                 "pass only bundle and rojo")
+        return prepare_rojo(bundle)
     if editable:
         if level:
             raise GreenwareError("BAD_ARGUMENT", "editable Studio models include every level",
