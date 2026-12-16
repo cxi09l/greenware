@@ -37,7 +37,10 @@ def _read(path):
         if (indices.ndim != 2 or indices.shape[1] != 3 or indices.dtype.kind not in "iu"
                 or not 1 <= len(indices) <= 10000 or indices.min() < 0 or indices.max() >= len(positions)):
             raise ValueError("indices must contain 1 to 10000 valid zero-based triangle rows")
-        return positions, indices
+        if len(positions) < 3:
+            raise ValueError("a mesh needs at least three positions")
+        # Match the float32 program record before applying the draw-time tolerances.
+        return positions.astype(np.float32).astype(np.float64), indices
     except (OSError, KeyError, TypeError, ValueError, OverflowError, RecursionError) as exc:
         raise GreenwareError("BAD_ARGUMENT", f"Cannot inspect mesh input. {exc}",
                              "Supply JSON with positions and indices from one mesh, using zero-based rows.") from None
