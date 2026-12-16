@@ -384,11 +384,11 @@ def _engine_report(engine, bundle, out) -> tuple[EngineReport, bytes | None]:
             return matrix_report(bundle, work, out, request["roles"], request["sheet"])
         report, picture = _checked_report(engine, bundle, work, out, request["roles"], request["sheet"])
         if engine == "three" and not report.ok and "scene" not in bundle.sidecar:
-            _sampling_recheck(report, bundle, work, request["roles"])
+            _sampling_recheck(report, bundle, work, request["roles"], request["sheet"].get("drawn"))
         return report, picture
 
 
-def _sampling_recheck(report, bundle, work, roles):
+def _sampling_recheck(report, bundle, work, roles, reference=None):
     """Re-read the same locked asset once. Never replace the first receipt or change its verdict."""
     from pathlib import Path
     from tempfile import TemporaryDirectory
@@ -400,15 +400,22 @@ def _sampling_recheck(report, bundle, work, roles):
     faults = [fault for name, view in views.items() for fault in view_faults(name, "three", view)]
     if not faults or report.mismatches != faults:
         return  # Missing pictures, load errors and structural differences need other checks.
+    from greenware.matrix.sampling import explain
+
+    panels = explain(report, bundle, work, work, reference, views)
     prefix = f"Sampling check at {SCENE_SIZE} px on the same GLB"
     token = DETAIL_VIEW.set(True)
     try:
         with TemporaryDirectory(dir=work, prefix="sampling-") as folder:
             probe = Path(folder)
-            second, _ = _checked_report("three", bundle, probe, probe, roles, {})
+            cache = {}
+            second, _ = _checked_report("three", bundle, probe, probe, roles, cache)
             report.timing_s += second.timing_s
             detail = {"size": SCENE_SIZE, "ok": second.ok, "mismatches": second.mismatches,
                       "loaded": second.loaded, "pictures": second.checks.get("pictures", {})}
+            larger = explain(second, bundle, probe, work, cache.get("drawn"), views, detail=True)
+            if larger:
+                detail["detail_panels"] = larger
             if second.ok:
                 detail["message"] = (f"{prefix} passed. The {SIZE} px comparison still failed. "
                                      "Inspect fine edges and adjacent colours before editing the asset.")
@@ -419,6 +426,9 @@ def _sampling_recheck(report, bundle, work, roles):
                   "message": f"{prefix} unavailable ({type(error).__name__}). The original failure stands."}
     finally:
         DETAIL_VIEW.reset(token)
+    if panels:
+        detail["original_panels"] = panels
+        detail["message"] += " See matrix/three/sampling-*.png for the compared areas."
     report.checks["sampling_recheck"] = detail
 
 

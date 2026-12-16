@@ -360,7 +360,8 @@ def _finite_number(text: str) -> float:
 
 
 _SHEET = tuple(f"sheet-{v}.png" for v in ("front", "right", "top"))  # the sheet's views (matrix/sheet.py, M2-08)
-_RESULTS = ("receipt.json", "picture.png", "plain.png", *_SHEET, "unreal-scene-map.json")
+_SAMPLES = tuple(f"sampling-{v}{suffix}.png" for v in ("front", "right", "top") for suffix in ("", "-detail"))
+_RESULTS = ("receipt.json", "picture.png", "plain.png", *_SHEET, "unreal-scene-map.json", *_SAMPLES)
 _OUT_FILES = (*_RESULTS, "sheet-views.json", "log.txt", "error.txt")
 _FAR = re.compile(r"far-[0-9]+\.png")  # each far level's picture (matrix/sheet.py FAR_FILE, M1-13): a result too
 
