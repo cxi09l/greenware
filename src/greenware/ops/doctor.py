@@ -46,15 +46,20 @@ class ClientReport(BaseModel):
 
 def _smoke(version: str) -> dict:
     from PIL import Image
-    from greenware.scratch import scratch_directory
+    from greenware.ops.trust import _record
+    from greenware.scratch import _restricted_windows_process, scratch_directory
 
     # Use a fresh directory and the current interpreter. Never load an existing user's program.
-    with scratch_directory("gw-doctor-") as area:
+    # A restricted token may be unable to enter a normal TemporaryDirectory.
+    # Only inherit permissions from the owner's state directory, outside any project.
+    parent = _record().parent if _restricted_windows_process() else None
+    with scratch_directory("gw-doctor-", parent=parent) as area:
+        project = area / "probe"
         env = {**os.environ, "GREENWARE_BUILT_LIST": str(area / "state" / "built.txt"),
                "PYTHONUTF8": "1"}
         def run(*args):
             proc = subprocess.run([sys.executable, "-P", "-m", "greenware", *args, "--json"],
-                                  env=env, cwd=area, capture_output=True, text=True,
+                                  env=env, cwd=project if project.is_dir() else area, capture_output=True, text=True,
                                   encoding="utf8", errors="replace", timeout=120)
             try:
                 data = json.loads(proc.stdout)
@@ -67,16 +72,17 @@ def _smoke(version: str) -> dict:
                                  f"{reason.get('next', 'Run that step separately for details.')}")
             return data
 
+        run("init", "--path", "probe")
         if run("discover", "--capabilities")["capabilities"]["greenware"] != version:
             raise ValueError("The child process imported another version. Check PYTHONPATH and the active environment.")
-        (area / "probe.gw.py").write_text(
+        (project / "programs" / "probe.gw.py").write_text(
             'from greenware import Asset, box\n\nPARAMS = {}\n\n'
             'def build(p):\n    asset = Asset("probe")\n'
             '    asset.part(box(0.4, 0.3, 0.2), group="body", material="wood", at=(0, 0, 0.1))\n'
             '    return asset\n', encoding="utf8")
-        run("build", "--program", "probe.gw.py", "--out", "out")
+        run("build", "--program", "programs/probe.gw.py", "--out", "out")
         report = run("check", "--bundle", "out/probe")
-        folder = area / "out" / "probe"
+        folder = project / "out" / "probe"
         with (folder / "probe.glb").open("rb") as stream:
             if stream.read(4) != b"glTF" or not report.get("ok"):
                 raise ValueError("The test GLB did not verify. Run greenware check on a fresh bundle.")

@@ -32,7 +32,8 @@ def _sample(mode, facts, counts, rows, step) -> Brief:
     # Reserve space for an omitted fact count even when the last fact is oversized.
     result.omitted["facts"] = len(facts)
     def fits():
-        return len(result.model_dump_json().encode("utf8")) <= MAX_BYTES
+        # The CLI emits ASCII escapes, including surrogate pairs. Reserve a CRLF too.
+        return len(result.model_dump_json(ensure_ascii=True)) + 2 <= MAX_BYTES
 
     for key, value in facts.items():
         result.facts[key] = value
@@ -91,11 +92,13 @@ def measurements(data: dict) -> Brief:
         graph = data["contacts"]
         facts["contacts"] = _small(graph, "level", "parts", "component_count", "tolerance_m")
         rows["components"] = graph["components"]
+    if "self_crossing" in rows or data.get("not_checked_not_shown"):
+        crossings = rows.get("self_crossing", [])
+        rows["not_checked"] = [r for r in crossings if r.get("checked") is False]
+        rows["self_crossing"] = [r for r in crossings if r.get("checked") is not False]
     counts = {k: len(v) + data.get(k + "_not_shown", 0) for k, v in rows.items()}
     if "components" in rows:
         counts["components"] = data["contacts"]["component_count"]
-    if "self_crossing" in rows:
-        counts["self_crossing"] += data.get("not_checked_not_shown", 0)
     counts["failed_targets"] = (sum(t.get("passed") is False for t in targets)
                                 + data.get("targets_not_met_not_shown", 0))
     return _sample("measure", facts, counts, rows,
