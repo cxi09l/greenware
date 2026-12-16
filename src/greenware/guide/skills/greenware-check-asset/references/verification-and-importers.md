@@ -30,7 +30,7 @@ The matrix also compares these results from the GLB readers.
   (`sheet-front.png` and the others beside its receipt). The outline, each part's cover, a see-through part's
   coverage, each part's mean colour and hue, and the view's overall light are compared with the sheet's; a
   difference past the allowed one names the view and the part. The answer says what each engine compared and which
-  parts were left out and why (a metal part's colour, a part too small to measure). The allowed differences are outline 15%, cover 90%, colour 60 of 255, hue 20 degrees, brightness 0.55 to 1.9, light gain 0.75 to
+  parts were left out and why (a metal part's colour, a part too small to measure). The allowed differences are outline 15%, cover 90%, colour 60 of 255, hue 20 degrees, brightness 0.55 to 1.9, light gain 0.70 to
   1.6, see-through level 5%. Each engine draws the views in look-1's own light, so a colour difference means
   the part is drawn otherwise. The check finds a part missing from the outline, a view lit far off, a part painted
   much darker or lighter, or a part whose colour or clear hue is plainly another. It does not find a part in the

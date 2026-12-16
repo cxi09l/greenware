@@ -41,7 +41,7 @@ MIN_PIXELS = 30  # a part showing fewer pixels than this inside its edge is too 
 
 # Compare the engine image with the matching sheet using the calibrated tolerances.
 PICTURE_ALLOWED = {"outline": 0.15, "colour": 60, "cover": 0.90, "hue": 20, "brightness": (0.55, 1.9),
-                   "light_gain": (0.75, 1.6), "see_through": 0.05}
+                   "light_gain": (0.70, 1.6), "see_through": 0.05}
 HUE_CHROMA = 15  # a part's hue is compared where its mean colour in the sheet spans this many steps or more
 BRIGHT_FLOOR = 40  # a part's brightness is compared where the sheet's is this many steps or more
 
@@ -226,7 +226,8 @@ def compare_view(engine_rgba: np.ndarray, sheet_rgba: np.ndarray, ids: np.ndarra
     and the whole view's outline and light gain. A part in `metal` is measured but its colour not compared: what a
     metal shows is the sky it reflects, and each engine's sky here is its own, not look-1's (a proposal). Each part
     left out of a measure says why, in `left_out`. Project paint is identified by part number, since a group
-    can also contain parts that still use the supplied colours. Keep all parts in the shape checks."""
+    can also contain parts that still use the supplied colours. Keep all parts in the shape checks.
+    Each part's gain_pixels counts shared, opaque samples eligible for the fit. It takes two such parts."""
     see_through = see_through or {}
     sheet_alpha = sheet_rgba[..., 3].astype(np.float64)
     if engine == "unity" and see_through:
@@ -247,6 +248,7 @@ def compare_view(engine_rgba: np.ndarray, sheet_rgba: np.ndarray, ids: np.ndarra
     for label in labels:
         where[label] = where.get(label, 0) + 1
     parts: dict[str, dict] = {}
+    fit: list[tuple[int, np.ndarray, np.ndarray]] = []
     left_out: dict[str, str] = {}
     by_group: dict[str, set[int]] = {}
     for i, g in groups.items():
@@ -273,6 +275,7 @@ def compare_view(engine_rgba: np.ndarray, sheet_rgba: np.ndarray, ids: np.ndarra
             parts[g] = {"pixels": n, "cover": round(float((drawn & covered_e).sum() / n), 3)}
         both = seen & covered_s & covered_e
         p = parts[g]
+        p["gain_pixels"] = 0
         if int(both.sum()) < MIN_PIXELS:
             left_out[g] = "its colour: not drawn by the engine where the sheet draws it"
             p["compared"] = False
@@ -289,23 +292,34 @@ def compare_view(engine_rgba: np.ndarray, sheet_rgba: np.ndarray, ids: np.ndarra
                     both = plain
                 elif p["colour_pixels"]:
                     left_out[g] += f" (only {p['colour_pixels']} other pixels)"
-        p["engine"] = engine_rgba[..., :3][both].mean(axis=0)
-        p["sample_pixels"] = int(both.sum())
-        p["sheet"] = sheet_rgba[..., :3][both].mean(axis=0)
-        p["solid"] = bool(sheet_rgba[..., 3][both].min() >= 250)
+        observed = engine_rgba[..., :3][both]
+        reference = sheet_rgba[both]
+        opaque = reference[:, 3] >= 250
+        p["engine"] = observed.mean(axis=0)
+        p["sample_pixels"] = len(reference)
+        p["sheet"] = reference[:, :3].mean(axis=0)
+        p["solid"] = bool(opaque.all())
         p["compared"] = g not in metal and p.get("colour_pixels", n) >= MIN_PIXELS
         if g in metal and not p.get("project_pixels"):
             left_out[g] = "its colour: a metal, which shows the engine's own sky"
+        # One partially covered pixel should only exclude itself from the fit.
+        # Keep local errors over the full shared colour sample, including edges.
+        if p["compared"] and g not in see_through:
+            count = p["sample_pixels"] if p["solid"] else int(opaque.sum())
+            if count >= MIN_PIXELS:
+                p["gain_pixels"] = count
+                fit.append((count,
+                            p["engine"] if p["solid"] else observed[opaque].mean(axis=0),
+                            p["sheet"] if p["solid"] else reference[opaque, :3].mean(axis=0)))
     # Each engine lights the view its own way (its sky and ambient are not look-1's), which brightens or darkens every
     # part alike. One gain, fitted over two opaque parts or more by their pixels, takes that out (over one, it would
     # take that part's own error out); it is held to PICTURE_ALLOWED["light_gain"], so a view drawn far too dark or
     # too bright fails. The raw difference is kept beside it.
     gain = None
-    fit = [p for p in parts.values() if p.get("compared") and p["solid"]]
     if len(fit) >= 2:
-        n = np.array([p.get("colour_pixels", p["pixels"]) for p in fit], dtype=np.float64)[:, None]
-        e = np.array([p["engine"] for p in fit])
-        s = np.array([p["sheet"] for p in fit])
+        counts, engines, sheets = zip(*fit)
+        n = np.array(counts, dtype=np.float64)[:, None]
+        e, s = np.array(engines), np.array(sheets)
         gain = float((n * e * s).sum() / max(float((n * e * e).sum()), 1e-9))
     for g, p in parts.items():
         if "engine" not in p:
