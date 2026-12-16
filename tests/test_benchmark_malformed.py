@@ -24,6 +24,6 @@ Path('result.glb').write_bytes(struct.pack('<4sIII4s', b'glTF', 2, 20+len(data),
     config.update(id="nested", phase="initial", assisted=False, command=[sys.executable, "-c", adapter],
                   checks={"prepared": True}, rates_date="2026-01-01", usd_per_million=dict.fromkeys(bench.RATES, 0),
                   inputs={"prompt": "input", "camera": "input"})
-    receipt = bench.run(config, tmp_path / "evidence", work)
+    receipt = bench.run(config, tmp_path / "receipts", work)
     assert receipt["exit"] == 0 and not receipt["exported"] and not receipt["accounted"]
-    assert receipt == json.loads((tmp_path / "evidence/nested/receipt.json").read_bytes())
+    assert receipt == json.loads((tmp_path / "receipts/nested/receipt.json").read_bytes())
