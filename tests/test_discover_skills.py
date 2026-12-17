@@ -92,8 +92,11 @@ def test_discover_documents_studs_grid_rojo_and_skills_location(workspace, monke
 
     overview_text = discover().text()
     assert ".agents/skills/" in overview_text and "when initialized with greenware init --skills" in overview_text
-    # Inside an initialized workspace with .agents/skills present, capabilities does not suggest re-running init.
-    (workspace / ".agents" / "skills").mkdir(parents=True, exist_ok=True)
-    monkeypatch.chdir(workspace)
+    # Outside a workspace, capabilities explains how skills are installed; inside an initialized workspace, it does not.
+    caps_outside = discover(capabilities=True).text()
+    assert "when initialized with greenware init --skills" in caps_outside
+    inited = sdk("init", path=str(workspace / "ws"), skills=True)
+    assert "error" not in inited, inited
+    monkeypatch.chdir(workspace / "ws")
     caps_in_ws = discover(capabilities=True).text()
     assert "(in .agents/skills/)" in caps_in_ws and "greenware init --skills" not in caps_in_ws
