@@ -70,3 +70,22 @@ def test_discover_starter_snippet_builds_cleanly(workspace):
     assert "error" not in built, built
     assert built["warnings"] == []
     assert sdk("check", bundle=built["bundle"])["ok"]
+
+
+def test_discover_documents_studs_grid_rojo_and_skills_location():
+    studs_hits = three_ways("discover", query="studs")
+    assert studs_hits["matches"] and studs_hits["matches"][0]["id"] == "api:measure"
+    rojo_hits = three_ways("discover", query="rojo")
+    assert rojo_hits["matches"] and rojo_hits["matches"][0]["id"] == "api:roblox"
+
+    det = three_ways("discover", ids=["api:measure", "api:roblox"])
+    by_id = {e["id"]: e for e in det["entries"]}
+    assert "0.28 m/stud" in by_id["api:measure"]["contract"]["studs"]
+    assert "(x, z, -y)" in by_id["api:measure"]["contract"]["studs"]
+    assert "footprint" in by_id["api:measure"]["contract"]["grid"]
+    assert "195,000" in by_id["api:roblox"]["limits"]
+
+    overview_text = discover().text()
+    assert ".agents/skills/" in overview_text and "greenware init --skills" in overview_text
+    caps_text = discover(capabilities=True).text()
+    assert ".agents/skills/" in caps_text and "greenware init --skills" in caps_text

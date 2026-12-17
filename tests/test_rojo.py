@@ -61,3 +61,11 @@ def test_rojo_preserves_rigid_joints_and_sockets(workspace):
     assert '"name":"socket_tip"' in module
     assert '"node":"arm"' in module
     assert '"role":' in module
+
+
+def test_byte_limit_reports_actual_size(tmp_path):
+    name = _write(tmp_path, b"")
+    body = b"a" * (195_000 - name.stat().st_size + 1)
+    with pytest.raises(GreenwareError, match=r"195,001 bytes, limit 195,000") as exc:
+        _write(tmp_path, body)
+    assert "far-level" in exc.value.next or "editable" in exc.value.next

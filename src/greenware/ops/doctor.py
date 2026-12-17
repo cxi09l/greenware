@@ -10,7 +10,7 @@ import subprocess
 import sys
 import sysconfig
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from greenware.errors import GreenwareError
 
@@ -25,16 +25,19 @@ class ClientReport(BaseModel):
     system: str
     workspace: str | None
     engines: dict[str, bool]
+    runnable: list[str] = Field(default_factory=list)
     smoke: dict | None
     issues: list[str]
 
     def text(self) -> str:
-        available = ", ".join(k for k, v in self.engines.items() if v)
+        available = ", ".join(self.runnable)
         lines = [f"Greenware {self.version}  {self.system}  Python {self.python}",
                  f"Python     {self.interpreter}", f"Package    {self.package}",
                  f"Launcher   {self.launcher or 'not on PATH'}",
                  f"Workspace  {self.workspace or 'none'}",
                  f"Readers    {available or 'none detected'} (optional)"]
+        if self.engines.get("three") and "three" not in self.runnable:
+            lines.append('Note       three.js found Chrome, but playwright is not installed (install with pip install "greenware[three]")')
         if self.smoke:
             w, h = self.smoke["preview"]
             lines.append(f"Verified   CLI and Python discovery, GLB rebuild and {w} x {h} preview")
@@ -120,8 +123,12 @@ def doctor(smoke: bool = False) -> ClientReport:
             issues.append("The test timed out. Check the graphics device and retry the build separately.")
         except (OSError, ValueError, KeyError) as exc:
             issues.append(f"Scratch check failed. {exc}")
+    targets = info.get("targets")
+    runnable = list(targets["runnable"]) if isinstance(targets, dict) and "runnable" in targets else [
+        k for k, v in info["engines"].items() if v
+    ]
     return ClientReport(ok=not issues, version=greenware.__version__, interpreter=sys.executable,
                         package=str(Path(greenware.__file__).parent), launcher=launcher,
                         python=platform.python_version(), system=f"{platform.system()} {platform.machine()}",
-                        workspace=info["workspace"]["root"], engines=info["engines"],
+                        workspace=info["workspace"]["root"], engines=info["engines"], runnable=runnable,
                         smoke=result, issues=issues)
