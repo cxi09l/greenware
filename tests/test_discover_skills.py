@@ -72,11 +72,16 @@ def test_discover_starter_snippet_builds_cleanly(workspace):
     assert sdk("check", bundle=built["bundle"])["ok"]
 
 
-def test_discover_documents_studs_grid_rojo_and_skills_location():
+def test_discover_documents_studs_grid_rojo_and_skills_location(workspace, monkeypatch):
     studs_hits = three_ways("discover", query="studs")
     assert studs_hits["matches"] and studs_hits["matches"][0]["id"] == "api:measure"
     rojo_hits = three_ways("discover", query="rojo")
     assert rojo_hits["matches"] and rojo_hits["matches"][0]["id"] == "api:roblox"
+
+    # Unrelated queries keep their ranking without alias bleed.
+    assert three_ways("discover", query="sheet grid")["matches"][0]["id"] == "api:sheet"
+    play_anim = [m["id"] for m in three_ways("discover", query="play animation")["matches"][:2]]
+    assert "api:roblox" not in play_anim
 
     det = three_ways("discover", ids=["api:measure", "api:roblox"])
     by_id = {e["id"]: e for e in det["entries"]}
@@ -86,6 +91,9 @@ def test_discover_documents_studs_grid_rojo_and_skills_location():
     assert "195,000" in by_id["api:roblox"]["limits"]
 
     overview_text = discover().text()
-    assert ".agents/skills/" in overview_text and "greenware init --skills" in overview_text
-    caps_text = discover(capabilities=True).text()
-    assert ".agents/skills/" in caps_text and "greenware init --skills" in caps_text
+    assert ".agents/skills/" in overview_text and "when initialized with greenware init --skills" in overview_text
+    # Inside an initialized workspace with .agents/skills present, capabilities does not suggest re-running init.
+    (workspace / ".agents" / "skills").mkdir(parents=True, exist_ok=True)
+    monkeypatch.chdir(workspace)
+    caps_in_ws = discover(capabilities=True).text()
+    assert "(in .agents/skills/)" in caps_in_ws and "greenware init --skills" not in caps_in_ws

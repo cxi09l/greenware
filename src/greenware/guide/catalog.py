@@ -1077,9 +1077,9 @@ def _api_entries() -> list[dict[str, Any]]:
             "Compact CPU measurements (bounds of the asset and of each group, each attachment point's place and "
             "facing, draw calls, group closure summary, joins, flush_faces z-fighting, a mesh() part that crosses "
             "itself, exact gaps and sets of touching parts).",
-            tags=("workflow", "measure", "qa", "gap", "flush-faces", "draw-calls", "frames", "attachments", "studs", "grid"),
+            tags=("workflow", "measure", "qa", "gap", "flush-faces", "draw-calls", "frames", "attachments", "studs"),
             aliases=("gap", "closure", "flush_faces", "z-fighting", "bounds", "group bounds", "attachment frame",
-                     "self_crossing", "contacts", "floating parts", "disconnected parts", "studs", "stud grid", "roblox grid"),
+                     "self_crossing", "contacts", "floating parts", "disconnected parts", "studs"),
             contract={
                 "studs": "studs=True or --studs projects one asset's rest bounds, sockets and colliders into Roblox Studio XYZ studs (0.28 m/stud): Greenware (x, y, z) maps to Studio (x, z, -y), so front -Y maps to Studio +Z and up +Z maps to Studio +Y. Use separately from gap, gaps, contacts, brief or detail='full'.",
                 "grid": "optional Studio constraint dict (CLI: --grid '@grid.json' — quote '@...' in PowerShell) with any of footprint ({x: [lo, hi], z: [lo, hi], step}), planes ({left|right|bottom|top|front|back: {at, step}}), sockets ({name: {at: [x, y, z], step}}), and tolerance (default 0.0001 studs). Read grid.ok and signed offsets.",
@@ -1921,9 +1921,9 @@ def _operation_extras() -> dict[str, dict[str, str]]:
             "example": "matrix(bundle='out/crate', engines=['blender', 'three'])",
         },
         "api:roblox": {
-            "limits": "choose a preview level from 0, use editable=True for all levels, or rojo=True (--rojo) for a single-module unpublished local Play ServerStorage script covering all levels (max 195,000 UTF-8 bytes; rigid or hinged props without bones or base_maps); run needs local Studio",
+            "limits": "choose a preview level from 0, use editable=True for all levels, or rojo=True (--rojo) for a single-module unpublished local Play ServerStorage script covering all levels (max 195,000 UTF-8 bytes; rigid or jointed props without bones or base_maps); run needs local Studio",
             "example": "roblox(bundle='out/crate', editable=True, run=True)",
-            "aliases": ("rojo", "studio", "roblox play"),
+            "aliases": ("rojo", "studio"),
         },
         "api:save": {
             "limits": "requires the exact bundle generation you reviewed",

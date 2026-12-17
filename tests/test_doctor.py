@@ -74,11 +74,13 @@ def test_doctor_notes_missing_playwright_when_chrome_is_found(tmp_path, monkeypa
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("GREENWARE_BUILT_LIST", str(tmp_path / "state" / "built.txt"))
     monkeypatch.setattr(doctor.shutil, "which", lambda _: str(Path(sysconfig.get_path("scripts")) / "greenware"))
+    monkeypatch.setattr(doctor, "_has_playwright", lambda: False)
     monkeypatch.setattr(
         catalog,
         "capabilities_report",
         lambda: {
             "engines": {"blender": True, "three": True},
+            "importers": True,
             "targets": {"runnable": ["blender", "roblox"]},
             "workspace": {"root": None},
         },
@@ -93,3 +95,37 @@ def test_doctor_notes_missing_playwright_when_chrome_is_found(tmp_path, monkeypa
     assert payload["ok"] is True
     assert payload["engines"]["three"] is True
     assert payload["runnable"] == ["blender", "roblox"]
+    assert any("greenware[three]" in n for n in payload["notes"])
+
+
+def test_doctor_does_not_blame_playwright_when_importers_are_missing(tmp_path, monkeypatch, capsys):
+    from greenware.guide import catalog
+    from greenware.ops import doctor
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GREENWARE_BUILT_LIST", str(tmp_path / "state" / "built.txt"))
+    monkeypatch.setattr(doctor.shutil, "which", lambda _: str(Path(sysconfig.get_path("scripts")) / "greenware"))
+    monkeypatch.setattr(doctor, "_has_playwright", lambda: True)
+    monkeypatch.setattr(
+        catalog,
+        "capabilities_report",
+        lambda: {
+            "engines": {"blender": True, "three": True},
+            "importers": False,
+            "targets": {"runnable": []},
+            "workspace": {"root": None},
+        },
+    )
+    assert cli.main(["doctor"]) == 0
+    out = capsys.readouterr().out
+    assert "playwright" not in out
+    assert "importers were not found" in out
+
+    # Older ClientReport payloads without runnable fall back cleanly to engines.
+    legacy = doctor.ClientReport(
+        ok=True, version="0.1.4", interpreter=sys.executable, package="pkg", launcher="gw",
+        python="3.13", system="Windows", workspace=None, engines={"blender": True, "three": True},
+        smoke=None, issues=[],
+    )
+    assert "Readers    blender, three (optional)" in legacy.text()
+    assert "Note" not in legacy.text()

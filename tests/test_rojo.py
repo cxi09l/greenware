@@ -68,4 +68,4 @@ def test_byte_limit_reports_actual_size(tmp_path):
     body = b"a" * (195_000 - name.stat().st_size + 1)
     with pytest.raises(GreenwareError, match=r"195,001 bytes, limit 195,000") as exc:
         _write(tmp_path, body)
-    assert "far-level" in exc.value.next or "editable" in exc.value.next
+    assert "far-level" in exc.value.next and "editable" in exc.value.next
