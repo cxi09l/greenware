@@ -325,7 +325,8 @@ def reduce_with_reasons(jobs, level):
                     if reason == "topology" and not np.isin(rows, original).any():
                         reason = "missing"
                     results[i] = mesh, 0., f"The {len(indices)}-triangle candidate {_REASONS[reason]}."
-                    if reason == "facing" and attempt < 2 and _protect(source, rows):
+                    # An entirely inverted candidate has no valid region to salvage.
+                    if reason == "facing" and len(rows) < original.size and attempt < 2 and _protect(source, rows):
                         patch = _open_patch(source, job)
                         if patch is not None:
                             retry[i] = patch
