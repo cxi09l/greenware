@@ -1,6 +1,7 @@
 """Local environment checks. Never run a program found on PATH to identify it."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,7 @@ import subprocess
 import sys
 import sysconfig
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from greenware.errors import GreenwareError
 
@@ -25,16 +26,20 @@ class ClientReport(BaseModel):
     system: str
     workspace: str | None
     engines: dict[str, bool]
+    runnable: list[str] | None = Field(default=None, exclude_if=lambda v: v is None)
+    notes: list[str] = Field(default_factory=list, exclude_if=lambda v: not v)
     smoke: dict | None
     issues: list[str]
 
     def text(self) -> str:
-        available = ", ".join(k for k, v in self.engines.items() if v)
+        readers = self.runnable if self.runnable is not None else [k for k, v in self.engines.items() if v]
+        available = ", ".join(readers)
         lines = [f"Greenware {self.version}  {self.system}  Python {self.python}",
                  f"Python     {self.interpreter}", f"Package    {self.package}",
                  f"Launcher   {self.launcher or 'not on PATH'}",
                  f"Workspace  {self.workspace or 'none'}",
                  f"Readers    {available or 'none detected'} (optional)"]
+        lines.extend(f"Note       {note}" for note in self.notes)
         if self.smoke:
             w, h = self.smoke["preview"]
             lines.append(f"Verified   CLI and Python discovery, GLB rebuild and {w} x {h} preview")
@@ -91,6 +96,13 @@ def _smoke(version: str) -> dict:
             return {"verified": True, "preview": list(sheet.size)}
 
 
+def _has_playwright() -> bool:
+    try:
+        return importlib.util.find_spec("playwright.sync_api") is not None
+    except (ImportError, ValueError):
+        return False
+
+
 def doctor(smoke: bool = False) -> ClientReport:
     """Check this Python, Greenware install, workspace, build record storage and optional readers.
 
@@ -120,8 +132,15 @@ def doctor(smoke: bool = False) -> ClientReport:
             issues.append("The test timed out. Check the graphics device and retry the build separately.")
         except (OSError, ValueError, KeyError) as exc:
             issues.append(f"Scratch check failed. {exc}")
+    targets = info.get("targets")
+    runnable = list(targets["runnable"]) if isinstance(targets, dict) and "runnable" in targets else None
+    notes = []
+    if info["engines"].get("three") and not _has_playwright():
+        notes.append('three.js found Chrome, but playwright is not installed (install with pip install "greenware[three]")')
+    if info.get("importers") is False:
+        notes.append("importers were not found; matrix cannot run until importers are available")
     return ClientReport(ok=not issues, version=greenware.__version__, interpreter=sys.executable,
                         package=str(Path(greenware.__file__).parent), launcher=launcher,
                         python=platform.python_version(), system=f"{platform.system()} {platform.machine()}",
-                        workspace=info["workspace"]["root"], engines=info["engines"],
-                        smoke=result, issues=issues)
+                        workspace=info["workspace"]["root"], engines=info["engines"], runnable=runnable,
+                        notes=notes, smoke=result, issues=issues)

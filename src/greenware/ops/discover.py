@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -43,7 +44,7 @@ class DiscoverResult(BaseModel):
             lines = [
                 self.card or "",
                 f"techniques {', '.join(ov['techniques'])}",
-                f"skills     {', '.join(s['name'] for s in ov['skills']) or 'none'}",
+                f"skills     {', '.join(s['name'] for s in ov['skills']) or 'none'} (in .agents/skills/ when initialized with greenware init --skills)",
                 f"examples   {ov['examples']}",
                 "next: greenware discover --query hinge   or   greenware discover --ids kind:cut api:material   or   "
                 "greenware discover --capabilities",
@@ -116,7 +117,9 @@ class DiscoverResult(BaseModel):
                 f"geom       {', '.join(c['geom_helpers'])}",
                 f"native     {native_status}",
                 f"roles      {', '.join(c['builtin_material_roles'])}",
-                f"skills     {', '.join(s['name'] for s in c['skills'])}",
+                f"skills     {', '.join(s['name'] for s in c['skills'])} "
+                + ("(in .agents/skills/)" if ws.get("root") and (Path(ws["root"]) / ".agents" / "skills").is_dir()
+                   else "(in .agents/skills/ when initialized with greenware init --skills)"),
                 "engines    " + ", ".join(f"{e} {'set up' if found else 'not set up'}" for e, found in c["engines"].items())
                 + ("" if c["importers"] else "   (importers not found: matrix cannot run)"),
                 "runnable   " + (", ".join(c["targets"]["runnable"]) or "none")

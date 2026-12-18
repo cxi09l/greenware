@@ -33,8 +33,11 @@ def _write(folder, script):
     path = relative_file(folder, "roblox/rojo.luau")
     content = _TAG + hashlib.sha256(script).hexdigest().encode("ascii") + b"\n" + script
     if len(content) > 195_000:
-        raise GreenwareError("ROBLOX_UNSUPPORTED", "rigid prop exceeds the prototype's single-module size limit",
-                             "split the prop or use the editable Studio import")
+        raise GreenwareError(
+            "ROBLOX_UNSUPPORTED",
+            f"rigid prop exceeds the prototype's single-module size limit ({len(content):,} bytes, limit 195,000)",
+            "split the prop, simplify or drop far-level geometry, or use the editable Studio import",
+        )
     try:
         path.parent.mkdir(exist_ok=True)
         if path.exists():
