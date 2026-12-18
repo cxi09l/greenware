@@ -13,6 +13,16 @@ def test_select_only_unmapped_plain_matte_slots():
     receipt = {"levels": [{"parts": [observed]}]}
     plan = {"levels": [{"primitives": [dict(material="wood")]}]}
     assert _plastic_slots(bundle, plan, receipt, "roof") == {"wood"}
+    white = [1., 1., 1., 1.]
+    painted = {"levels": [{"primitives": [dict(material="wood", colors=[white])]}]}
+    measured = dict(observed, paint_count=1, neutral_paint=True)
+    def slots(row):
+        return _plastic_slots(bundle, painted, {"levels": [{"parts": [row]}]}, "roof")
+    assert slots(measured) == {"wood"}
+    assert not slots(dict(measured, neutral_paint=False))
+    assert not slots(dict(observed, paint_count=1))
+    white[0] = .9
+    assert not slots(measured)
     for patch in (dict(surface="Neon"), dict(paint_count=3), dict(opacity=.5),
                   dict(base_map="texture"), dict(project="other")):
         receipt["levels"][0]["parts"] = [dict(observed, **patch)]

@@ -285,7 +285,13 @@ def _plastic_slots(bundle, plan, receipt, group):
             continue
         mat = materials[slot]
         pbr = mat.get("pbrMetallicRoughness", {})
-        if (row.get("surface") != "SmoothPlastic" or row.get("opacity") != 1 or row.get("paint_count") != 0
+        # A painted sibling can give every primitive an identity multiplier.
+        colors = part.get("colors", [])
+        if row.get("paint_count") != len(colors):
+            return set()
+        if colors and (row.get("neutral_paint") is not True or any(c != [1., 1., 1., 1.] for c in colors)):
+            return set()
+        if (row.get("surface") != "SmoothPlastic" or row.get("opacity") != 1
                 or row.get("base_map") or row.get("project") or mat.get("alphaMode", "OPAQUE") != "OPAQUE"
                 or pbr.get("metallicFactor", 1.) != 0 or pbr.get("roughnessFactor", 1.) <= .5
                 or any(key.endswith("Texture") for obj in (mat, pbr) for key in obj)
