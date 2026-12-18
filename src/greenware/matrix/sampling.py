@@ -113,7 +113,7 @@ def publish_panels(work, out, checks):
 
 def qualification(first, second, panels, part_count):
     """Name the sparse measurements that a complete same-file repeat actually resolved."""
-    from greenware.matrix.sheet import MIN_PIXELS, PICTURE_ALLOWED, SCENE_SIZE, SIZE
+    from greenware.matrix.sheet import HUE_CHROMA, MIN_PIXELS, PICTURE_ALLOWED, SCENE_SIZE, SIZE
 
     if (first.engine != "three" or second.engine != "three" or first.ok or not second.ok
             or first.error or second.error or second.mismatches or not first.loaded or first.loaded != second.loaded
@@ -152,7 +152,9 @@ def qualification(first, second, panels, part_count):
                 continue
             measured = better["parts"].get(group, {})
             count = part.get("sample_pixels", 0)
-            if (not MIN_PIXELS <= count < minimum or not measured.get("compared")
+            rgb = measured.get("engine") or []
+            if (len(rgb) != 3 or max(rgb) - min(rgb) < HUE_CHROMA
+                    or not MIN_PIXELS <= count < minimum or not measured.get("compared")
                     or measured.get("hue_off") is None or measured.get("sample_pixels", 0) < scale * count):
                 return []
             remaining["parts"][group] = dict(part, hue_off=None)

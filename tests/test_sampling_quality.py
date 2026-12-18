@@ -55,7 +55,8 @@ def test_outline_requires_a_single_thin_part_and_real_coverage():
 def test_unmeasured_or_unreliable_hue_cannot_rescue_a_bad_sample():
     first, second, masks = reports("hue")
     part = second.checks["pictures"]["views"]["right"]["parts"]["base"]
-    for changes in [dict(hue_off=None), dict(hue_off=45), dict(compared=False), dict(sample_pixels=53)]:
+    for changes in [dict(hue_off=None), dict(hue_off=45), dict(compared=False), dict(sample_pixels=53),
+                    dict(engine=[97, 97, 97], sheet=[110, 90, 90], hue_off=0.)]:
         old = part.copy()
         part.update(changes)
         assert not qualification(first, second, masks, 3)
