@@ -1,9 +1,19 @@
 # Reading a three.js sampling check
 
-If only the rendered comparison fails, Greenware repeats it on the same asset at
-1024 pixels. The 256-pixel verdict stays in the result. A pass at the larger size
-shows sensitivity to sample scale. It cannot establish whether the importer or a
-material is correct.
+When only a rendered comparison fails, Greenware checks the same asset again at
+1024 pixels. A warning can accompany a pass in two narrow cases.
+
+* A single part covers fewer than 120 pixels on each side of the comparison
+  with a mean cross-section of at most two pixels. The larger view must have
+  at least 120 pixels in common.
+* A hue failure uses 30 to 119 shared pixels. The same group in the same
+  larger view must have a measurable hue and at least four times the samples.
+
+Both loads must verify identical files. All views and all other checks must
+pass. Missing geometry, an unavailable repeat or too little evidence still
+fails. The original 256-pixel measurements stay in `checks.pictures`.
+For a qualified pass, `checks.sampling_recheck` records `original_ok`,
+`original_mismatches`, the larger measurements and the reasons in `qualified`.
 
 Look in the bundle's `matrix/three` folder for `sampling-front.png`, or the
 corresponding right or top view. The `-detail.png` file shows the larger check.

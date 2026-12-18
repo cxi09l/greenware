@@ -272,6 +272,13 @@ It uses their transforms, linked mesh surfaces, live image pixels, UV0, paint, n
 sun and sky. Studio samples four positions per pixel so narrow trim and leaf edges
 appear in the comparison. The light model assumes a nonmetallic surface with
 roughness 0.5 for highlights. It cannot check an authored roughness or metal map.
+A matte surface can lose enough saturation to make hue unreliable. If only hue
+fails, Greenware can warn and pass after verifying the plain opaque SmoothPlastic
+tint in Studio and redrawing the same material with roughness 0.5. Both readings
+must be nearly grey and differ by at most four steps per channel out of 255.
+See `checks.smooth_plastic` for the exception and `checks.pictures` for the
+original measurements. This excludes textures, vertex paint, metals, project
+materials and transparency.
 This gives an orthographic geometry and colour check in Studio even when the viewport
 stops drawing. Each image needs a complete pixel buffer and measured hits.
 The front, right and top use the same tolerances as the other engines. Each additional level

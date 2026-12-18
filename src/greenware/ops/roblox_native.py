@@ -274,6 +274,87 @@ def observe(plan, work: Path, *, bundle=None, roles=None):
     return observed, checks
 
 
+def _plastic_slots(bundle, plan, receipt, group):
+    """Restrict the second reference to plain, opaque slots verified by observe()."""
+    slots = {p.get("slot") or p["material"] for p in bundle.sidecar["parts"] if p["group"] == group}
+    materials = {m["name"]: m for m in bundle.levels[0][0]["materials"]}
+    seen = set()
+    for part, row in zip(plan["levels"][0]["primitives"], receipt["levels"][0]["parts"], strict=True):
+        slot = part["material"]
+        if slot not in slots:
+            continue
+        mat = materials[slot]
+        pbr = mat.get("pbrMetallicRoughness", {})
+        if (row.get("surface") != "SmoothPlastic" or row.get("opacity") != 1 or row.get("paint_count") != 0
+                or row.get("base_map") or row.get("project") or mat.get("alphaMode", "OPAQUE") != "OPAQUE"
+                or pbr.get("metallicFactor", 1.) != 0 or pbr.get("roughnessFactor", 1.) <= .5
+                or any(key.endswith("Texture") for obj in (mat, pbr) for key in obj)
+                or any(mat.get("emissiveFactor", []))):
+            return set()
+        seen.add(slot)
+    return seen if seen == slots else set()
+
+
+def _matches_plastic(actual, alternate):
+    from greenware.matrix.sheet import HUE_CHROMA, MIN_PIXELS
+
+    def grey(rgb):
+        return max(rgb) - min(rgb) < HUE_CHROMA
+
+    return (actual.get("compared") and alternate.get("compared") and
+            actual.get("sample_pixels", 0) >= MIN_PIXELS and
+            alternate.get("sample_pixels") == actual["sample_pixels"] and
+            alternate.get("engine") == actual["engine"] and grey(actual["engine"]) and
+            grey(alternate["sheet"]) and alternate["raw_off"] <= 4.)
+
+
+def _plastic_check(bundle, plan, receipt, work, pictures, faults, bound):
+    """Keep the authored result. Test only whether the fixed roughness explains a hue-only fault."""
+    from dataclasses import replace
+    from greenware.matrix.sheet import PICTURE_ALLOWED, compare_pictures, draw_reference, view_faults
+
+    candidates, slots, original = [], set(), []
+    for name, view in pictures.get("views", {}).items():
+        original.extend(view_faults(name, "roblox", view))
+        remaining = dict(view, parts=dict(view["parts"]))
+        for group, part in view["parts"].items():
+            if (part.get("hue_off") or 0) <= PICTURE_ALLOWED["hue"]:
+                continue
+            eligible = _plastic_slots(bundle, plan, receipt, group)
+            if not eligible:
+                return None
+            slots.update(eligible)
+            candidates.append((name, group, part))
+            remaining["parts"][group] = dict(part, hue_off=None)
+        if view_faults(name, "roblox", remaining):
+            return None
+    if not candidates or original != faults:
+        return None
+
+    doc, primitives = bundle.levels[0]
+    materials = [
+        dict(m, pbrMetallicRoughness=dict(m["pbrMetallicRoughness"], roughnessFactor=.5))
+        if m["name"] in slots else m for m in doc["materials"]
+    ]
+    model = replace(bundle, levels=[(dict(doc, materials=materials), primitives), *bundle.levels[1:]])
+    try:
+        bad, alternate = compare_pictures("roblox", receipt, work, draw_reference(model), model, project_slots=bound)
+    except (GreenwareError, OSError, ValueError):
+        return None
+    if bad:
+        return None
+    matches = []
+    for name, group, actual in candidates:
+        other = alternate["views"][name]["parts"].get(group, {})
+        if not _matches_plastic(actual, other):
+            return None
+        matches.append(dict(view=name, part=group, measured=actual["engine"],
+                            reference=other["sheet"], raw_off=other["raw_off"]))
+    return dict(original_mismatches=faults, roughness=.5, matches=matches,
+                message="Warning: Studio SmoothPlastic loses authored roughness. Verified the native tint "
+                        "and matched the low-chroma rendering at roughness 0.5. Original sheet readings follow.")
+
+
 def matrix_report(bundle, work, out, roles, sheet):
     """Verify Studio's native model, then use the same reference views and tolerances as the five GLB readers."""
     import numpy as np
@@ -286,11 +367,17 @@ def matrix_report(bundle, work, out, roles, sheet):
     from greenware.ops.roblox_asset import asset_plan
 
     start = time.monotonic()
-    receipt, checks = observe(asset_plan(bundle), work, bundle=bundle, roles=roles)
+    plan = asset_plan(bundle)
+    receipt, checks = observe(plan, work, bundle=bundle, roles=roles)
     checks["bound"] = {slot: roles[role] for slot, role in slot_role_names(bundle).items() if role in (roles or {})}
     reference = _reference(bundle, sheet)
     bad, checks["pictures"] = compare_pictures("roblox", receipt, work, reference, bundle,
                                                project_slots=frozenset(checks["bound"]))
+    if bad:
+        qualified = _plastic_check(bundle, plan, receipt, work, checks["pictures"], bad, frozenset(checks["bound"]))
+        if qualified:
+            checks["smooth_plastic"] = qualified
+            bad = []
     if receipt["far_views"]:
         masks = far_masks(bundle)
         checks["far"] = []
