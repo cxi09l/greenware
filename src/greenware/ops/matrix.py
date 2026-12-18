@@ -428,8 +428,6 @@ def _sampling_recheck(report, bundle, work, roles, reference=None):
             resolved = qualification(report, second, larger, len(bundle.sidecar.get("parts", [])))
             if resolved:
                 detail.update(qualified=resolved, original_ok=False, original_mismatches=report.mismatches)
-                report.ok = True
-                report.mismatches = []
                 detail["message"] = (f"Warning: {SIZE} px comparison failed on a sparse sample. "
                                      f"{prefix} passed with enough shared pixels. Original readings follow.")
             elif second.ok:
@@ -442,6 +440,9 @@ def _sampling_recheck(report, bundle, work, roles, reference=None):
                   "message": f"{prefix} unavailable ({type(error).__name__}). The original failure stands."}
     finally:
         DETAIL_VIEW.reset(token)
+    if detail.get("qualified"):
+        report.ok = True
+        report.mismatches = []
     if panels:
         detail["original_panels"] = panels
     report.checks["sampling_recheck"] = detail

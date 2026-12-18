@@ -62,3 +62,26 @@ def test_unmeasured_or_unreliable_hue_cannot_rescue_a_bad_sample():
         part.update(old)
     first.checks["pictures"]["views"]["right"]["parts"]["base"]["sample_pixels"] = 3000
     assert not qualification(first, second, masks, 3)
+
+
+def test_cleanup_failure_cannot_turn_an_uncertain_recheck_into_success(monkeypatch, tmp_path):
+    import importlib
+    import tempfile
+    from types import SimpleNamespace
+    from greenware.matrix import sampling
+
+    matrix = importlib.import_module("greenware.ops.matrix")
+    first, second, panels = reports("outline")
+    errors = list(first.mismatches)
+
+    class Locked(tempfile.TemporaryDirectory):
+        def __exit__(self, *args):
+            super().__exit__(*args)
+            raise PermissionError("locked")
+
+    monkeypatch.setattr(tempfile, "TemporaryDirectory", Locked)
+    monkeypatch.setattr(sampling, "explain", lambda *args, **kwargs: panels)
+    monkeypatch.setattr(matrix, "_checked_report", lambda *args: (second, None))
+    matrix._sampling_recheck(first, SimpleNamespace(sidecar={"parts": [{}]}), tmp_path, {})
+    assert not first.ok and first.mismatches == errors
+    assert first.checks["sampling_recheck"]["ok"] is None
