@@ -39,7 +39,7 @@ greenware discover --capabilities
 
 Try Greenware with [any example](docs/example-library.md) or [your own project](docs/authoring.md).
 
-Greenware supports native wheels for x86-64 Windows and compatible x86-64 Linux systems. On a Mac, pip selects the portable wheel. Mac editor imports and Linux Unity and Unreal imports remain unverified for this release.
+Greenware supports native wheels for x86-64 Windows and compatible x86-64 Linux systems. On a Mac, pip selects the portable wheel. The Linux checks include Blender, Godot, three.js and Unity. Mac editor imports and Linux Unreal still need verification.
 
 You can also [install a local wheel](docs/installation.md#install-one-wheel) or build from a checkout. You can model, rig, preview and export GLBs without Blender or a game editor. Pictures need a working WebGPU graphics driver.
 
