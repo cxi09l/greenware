@@ -94,6 +94,16 @@ def far_level_notes(record, sizes: list[dict], sidecar: dict, largest_m: float) 
         note += (f"; level{'s' if len(later) > 1 else ''} {_and(list(map(str, later)))} "
                  f"follow{'' if len(later) > 1 else 's'} at {_and(far)} m")
     why = ". Greenware switches a level in only where what it changes draws under 1.5 pixels"
+    rules = _rules(record)
+    added = [g for g, r in rules.items() if _start(r) == at + 1 and _name(r) == "show_from"]
+    removed = [g for g, r in rules.items() if _start(r) == at + 1 and _name(r) == "drop"]
+    if added and removed:
+        # The groups need not be related. Keeping a dropped group could
+        # draw it over its replacement and cannot remove the incoming cost.
+        return [note + why + f". Level {at + 1} removes {_and(removed)} and adds {_and(added)}. "
+                "The switch counts each part's full width at its narrowest, even for a similar shape. "
+                "For a replacement, keep both rules together to avoid overlap. "
+                "For an earlier switch, try simplifying the original group instead of adding a stand-in."]
     if kind in ("drop", "block") and group is not None:
         step = _keep_step(record, group)
         if step is not None:
