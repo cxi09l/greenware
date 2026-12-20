@@ -249,7 +249,7 @@ let foot=new T.Vector3(),tip='',last=0,steer=0
 const sites={}
 const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
 async function start(){
- const {media}=await (await fetch('/library/studies.json')).json()
+ const {media}=await (await fetch(__WORKSHOPS_URL__)).json()
  async function load(name){
    const m=media[name==='runoff'?name:'local:dove/'+name]
    const {scene:root}=await new GLTFLoader().parseAsync(await modelBytes(m.model),'')

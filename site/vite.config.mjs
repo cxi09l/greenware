@@ -6,6 +6,8 @@ import { gzipModel } from './scripts/transfer.mjs'
 import { variant, released } from './scripts/variant.mjs'
 import { enrichHomeHtml, generateStaticAssets } from './scripts/site-pages.mjs'
 
+import { checkedWorkshops, workshopMode } from './scripts/workshops.mjs'
+const workshops = workshopMode()
 const localStudies = process.env.GREENWARE_LOCAL_STUDIES === '1'
 const mode = { ...variant(), released: released() }
 if(localStudies && (mode.indexable || mode.released)) throw Error('Studies require a private preview')
@@ -80,7 +82,8 @@ export default defineConfig({
   define: {
     __RELEASED__: JSON.stringify(mode.released),
     __FILM__: JSON.stringify(reel),
-    __STUDIES__: JSON.stringify(localStudies),
+    __STUDIES__: JSON.stringify(localStudies || workshops),
+    __WORKSHOPS_URL__: JSON.stringify(workshops ? '/library/workshops.json' : '/library/studies.json'),
     __FIGURE__: JSON.stringify(mode.figure),
   },
   server: { host: '127.0.0.1' },
@@ -93,7 +96,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         index: 'index.html',
-        ...(localStudies ? { dove: 'dove/index.html' } : {}),
+        ...(localStudies || workshops ? { dove: 'dove/index.html' } : {}),
         explorer: 'examples/index.html',
         code: 'src/code.ts',
       },
@@ -180,6 +183,11 @@ export default defineConfig({
         const manifest = read('public/library/index.json')
         const media = new Set()
         const entries = JSON.parse(manifest)
+        if (workshops) {
+          const reviewed = checkedWorkshops(path=>read('public/'+path))
+          Object.assign(entries,reviewed.media)
+          emit('library/workshops.json',reviewed.manifest)
+        }
         if (localStudies) {
           const studies = read('public/library/studies.json')
           Object.assign(entries, JSON.parse(studies).media)

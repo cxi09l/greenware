@@ -20,7 +20,7 @@ enginesPanel()
 const hero = pick<HTMLButtonElement>('.hero-art .art')
 const cover = pick<HTMLImageElement>('#cover')
 const name = pick<HTMLButtonElement>('#name')
-declare const __STUDIES__: boolean
+declare const __STUDIES__: boolean, __WORKSHOPS_URL__: string
 const featuredCount=ids.length+Number(__STUDIES__)
 const washSource='/examples/#item/local%3Adove%2Fdove'
 let washCover=''
@@ -32,7 +32,7 @@ function rotate(direction: number) {
   const wash=featured===ids.length
   const work = wash ? {alt:'A crossing under Joshua trees at sunset', title:'Dove Wash',type:'Desert road',fanArt:false,codePath:washSource}:works[key]
   const widths = key === 'tides' ? [800,1600,2304] : [800,1600]
-  cover.dataset.name = key
+  cover.dataset.name = wash ? 'dove' : key
   cover.srcset = wash ? '' : widths.map(w => `/stills/${key}-${w}.webp ${w}w`).join(', ')
   cover.src = wash ? washCover : `/stills/${key}-1600.webp`
   cover.alt = work.alt
@@ -120,11 +120,11 @@ function show(filter = 'all') {
       <div class="picture"><img src="${washCover}" alt="" width="800" height="564" loading="lazy">
       <span class="chip">Desert road</span></div><h3>Dove Wash ${icon('up')}</h3></a>
       <p>Ride across the steel truss or explore the wash on foot.</p>
-      <p class="license-note">Local study</p>
+      <p class="license-note">Greenware workshop</p>
       <div class="entry-meta"><a class="text-link" href="/dove/">Ride ${icon('arrow')}</a>
       <a class="text-link" href="${washSource}">Inspect setting ${icon('up')}</a></div></article>`)
 }
-if(__STUDIES__) void fetch('/library/studies.json').then(r=>r.json()).then(({media})=>{
+if(__STUDIES__) void fetch(__WORKSHOPS_URL__).then(r=>r.json()).then(({media})=>{
   washCover=media['local:dove/dove'].poster
   if(featured===ids.length) rotate(0)
   show([...filters].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.filter)

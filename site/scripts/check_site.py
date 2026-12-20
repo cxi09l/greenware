@@ -125,6 +125,11 @@ def check(browser, url, out, mobile):
         else:
             assert find(".intro a[href='#how']").count() == 1
         find('[data-next="-1"]').click()
+        if (SITE/"build/library/workshops.json").is_file():
+            assert find("#name").inner_text()=="Dove Wash"
+            assert find("#inspect-feature").get_attribute('href')=='/dove/'
+            find("#cover").evaluate("img=>img.decode()")
+            find('[data-next="-1"]').click()
         assert find("#name").inner_text()=="Gallery of Tides"
         find('[data-next="1"]').click()
         assert find("#name").inner_text()=="Aurelian"

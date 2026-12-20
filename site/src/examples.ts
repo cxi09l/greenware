@@ -5,7 +5,7 @@ import { pick, safe } from './ui'
 import type { ModelView } from './example-model'
 
 type Entry = typeof catalog.examples[number]
-declare const __FIGURE__: boolean, __STUDIES__: boolean
+declare const __FIGURE__: boolean, __STUDIES__: boolean, __WORKSHOPS_URL__: string
 type Media = Record<string,{model:string|string[], poster:string, part:string}>
 const rows = [...catalog.examples]
 const studies:Record<string,string>={}
@@ -97,7 +97,7 @@ async function route() {
   }
   const folder=workshop(row)
   file.replaceChildren(...[row.entry,...Object.values(catalog.workshops[folder as keyof typeof catalog.workshops]??Object.keys(studies).filter(p=>p.startsWith(folder+'/')).map(p=>p.slice(folder.length+1)))
-    .filter(s=>s.endsWith('.py')).map(s=>folder+'/'+s).filter(s=>s!==row.entry)].map(f=>new Option(f,f)))
+    .filter(s=>(s.endsWith('.py')||s.endsWith('.json')&&folder+'/'+s in studies)).map(s=>folder+'/'+s).filter(s=>s!==row.entry)].map(f=>new Option(f,f)))
   void source()
   for (const k of ['draws','triangles','count']) pick('#'+k).textContent='—'
   pick('#mode').textContent=''
@@ -133,7 +133,7 @@ async function start(){
   if(!response.ok) throw Error('Missing staged library')
   media=await response.json()
   if(__STUDIES__){
-    const extra=await (await fetch('/library/studies.json')).json()
+    const extra=await (await fetch(__WORKSHOPS_URL__)).json()
     rows.push(...extra.entries)
     Object.assign(studies,extra.files)
     Object.assign(media,extra.media)

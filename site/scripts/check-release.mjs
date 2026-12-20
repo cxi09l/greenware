@@ -8,6 +8,8 @@ import { ORIGIN, variant, released } from './variant.mjs'
 import { loadWalkthroughs, WALKTHROUGH_SPECS } from './site-pages.mjs'
 import { readExampleIndex } from './excerpts.mjs'
 
+import { checkedWorkshops, workshopMode } from './workshops.mjs'
+const workshops = workshopMode()
 const { indexable, figure } = variant()
 const digest = buf => createHash('sha256').update(buf).digest('hex')
 const read = file => readFileSync('build/' + file)
@@ -70,7 +72,8 @@ const expected = [
   'identity/sprout.webp',
 ]
 // Only the versioned catalogue may enter the release. Never accept local studies.
-assert(!files.includes('library/studies.json') && !files.includes('dove/index.html'))
+assert(!files.includes('library/studies.json'))
+assert.equal(files.includes('dove/index.html'),workshops)
 expected.push('examples/index.html','library/index.json','library/sources.json')
 const library = JSON.parse(readText('library/index.json'))
 const catalog = record('../examples/index.json')
@@ -97,6 +100,11 @@ for (const item of Object.values(library)) {
     assert.equal(file.split('/')[1].split('.')[0],digest(read(file)).slice(0,20))
     previews.add(file)
   }
+}
+if (workshops) {
+  const pack = checkedWorkshops(read)
+  for (const file of pack.files) previews.add(file)
+  expected.push('dove/index.html','library/workshops.json')
 }
 expected.push(...previews)
 const expectedCovers = [
@@ -126,6 +134,7 @@ const authoredJsChunks = []
 const uiJsChunks = []
 const expectedAssets = [
   ...(figure ? ['actor'] : []),
+  ...(workshops ? ['dove','dove:css','GLTFLoader','model-bytes','modulepreload-polyfill'] : []),
   'examples', 'explorer', 'explorer:css', 'example-model', 'OrbitControls', 'preload-helper', 'works',
   'code', 'flight', 'graphics', 'index', 'library', 'sample', 'tides', 'ui', 'viewer',
   'code:css', 'index:css', 'ui:css',
@@ -140,7 +149,8 @@ for (const name of expectedAssets) {
   expected.push(matches[0])
   if (extension === 'js' && base !== 'graphics') {
     authoredJsChunks.push(matches[0])
-    if (!['tides', 'flight', 'actor'].includes(base)) uiJsChunks.push(matches[0])
+    // Three.js Raycaster contains a level selection API key. The loader is vendor code.
+    if (!['tides', 'flight', 'actor', 'GLTFLoader'].includes(base)) uiJsChunks.push(matches[0])
   }
 }
 
@@ -161,6 +171,7 @@ if (!figure) {
 
 // Truthful preview wording and plain-words checks across all authored site content and authored JS bundles.
 const authoredTextFiles = [
+  'examples/index.html', ...(workshops ? ['dove/index.html'] : []),
   'index.html', '404.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'examples-index.v1.json',
   'docs/index.html', 'docs.md',
   'code/index.html', 'code.md',
