@@ -20,26 +20,32 @@ enginesPanel()
 const hero = pick<HTMLButtonElement>('.hero-art .art')
 const cover = pick<HTMLImageElement>('#cover')
 const name = pick<HTMLButtonElement>('#name')
+declare const __STUDIES__: boolean
+const featuredCount=ids.length+Number(__STUDIES__)
+const washSource='/examples/#item/local%3Adove%2Fdove'
+let washCover=''
 let featured = 0
-pick('#counter').textContent = [1, ids.length].map(n => String(n).padStart(2,'0')).join(' / ')
+pick('#counter').textContent = [1, featuredCount].map(n => String(n).padStart(2,'0')).join(' / ')
 function rotate(direction: number) {
-  featured = (featured + direction + ids.length) % ids.length
-  const key = ids[featured], work = works[key]
+  featured = (featured + direction + featuredCount) % featuredCount
+  const key = ids[featured]
+  const wash=featured===ids.length
+  const work = wash ? {alt:'A crossing under Joshua trees at sunset', title:'Dove Wash',type:'Desert road',fanArt:false,codePath:washSource}:works[key]
   const widths = key === 'tides' ? [800,1600,2304] : [800,1600]
   cover.dataset.name = key
-  cover.srcset = widths.map(w => `/stills/${key}-${w}.webp ${w}w`).join(', ')
-  cover.src = `/stills/${key}-1600.webp`
+  cover.srcset = wash ? '' : widths.map(w => `/stills/${key}-${w}.webp ${w}w`).join(', ')
+  cover.src = wash ? washCover : `/stills/${key}-1600.webp`
   cover.alt = work.alt
-  hero.dataset.open = name.dataset.open = key
+  hero.dataset.open = name.dataset.open = wash ? "dove" : key
   hero.setAttribute('aria-label', 'Explore ' + work.title + ' in 3D')
   name.textContent = work.title
-  pick('#inspect-feature').setAttribute('href', shotURL(key))
+  pick('#inspect-feature').setAttribute('href', wash ? '/dove/' : shotURL(key))
   pick('#inspect-feature span').textContent = 'Inspect ' + work.title
-  pick('#feature-code').setAttribute('href', work.codePath + '#parts')
+  pick('#feature-code').setAttribute('href', wash ? washSource : work.codePath + '#parts')
   pick('#feature-code span').textContent = work.fanArt ? 'Vault code' : 'Read code'
   pick('#hero-fanart').hidden = !work.fanArt
   pick('#type').textContent = work.type
-  pick('#counter').textContent = [featured + 1, ids.length].map(n => String(n).padStart(2,'0')).join(' / ')
+  pick('#counter').textContent = [featured + 1, featuredCount].map(n => String(n).padStart(2,'0')).join(' / ')
 }
 document.querySelectorAll<HTMLElement>('[data-next]').forEach(b => b.onclick = () => rotate(Number(b.dataset.next)))
 let x = 0, y = 0, swiped = false
@@ -61,7 +67,7 @@ hero.onkeydown = e => {
 }
 cover.draggable = false
 for (const b of [hero,name]) b.onclick = e => {
-  if (b !== hero || !swiped || e.detail === 0) location.hash = shotURL(b.dataset.open as Key)
+  if (b !== hero || !swiped || e.detail === 0) location.href = b.dataset.open==='dove'?'/dove/':shotURL(b.dataset.open as Key)
   swiped = false
 }
 
@@ -109,7 +115,20 @@ function show(filter = 'all') {
       </div>
     </article>`
   }).join('')
+  if(washCover && filter!=='models') pick('#collection').insertAdjacentHTML('beforeend',`
+    <article class="entry"><a href="/dove/">
+      <div class="picture"><img src="${washCover}" alt="" width="800" height="564" loading="lazy">
+      <span class="chip">Desert road</span></div><h3>Dove Wash ${icon('up')}</h3></a>
+      <p>Ride across the steel truss or explore the wash on foot.</p>
+      <p class="license-note">Local study</p>
+      <div class="entry-meta"><a class="text-link" href="/dove/">Ride ${icon('arrow')}</a>
+      <a class="text-link" href="${washSource}">Inspect setting ${icon('up')}</a></div></article>`)
 }
+if(__STUDIES__) void fetch('/library/studies.json').then(r=>r.json()).then(({media})=>{
+  washCover=media['local:dove/dove'].poster
+  if(featured===ids.length) rotate(0)
+  show([...filters].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.filter)
+})
 filters.forEach(b => b.onclick = () => show(b.dataset.filter))
 show()
 

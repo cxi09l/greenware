@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Examples · Greenware</title>
+<meta name="description" content="Inspect Greenware example scenes, individual assets and the Python that builds them.">
+</head>
+<body class="examples">
+<header><a href="/" class="brand">Greenware</a><a href="/docs/">Documentation ↗</a></header>
+<main>
+  <section id="browse">
+    <h1>Example <em>library</em></h1>
+    <nav aria-label="Example type">
+      <button data-mode="scene">Scenes <span></span></button>
+      <button data-mode="asset">Asset gallery <span></span></button>
+      <select aria-label="Workshop"><option value="">All workshops</option></select>
+      <input type="search" placeholder="Find an example" aria-label="Find an example">
+    </nav>
+    <p role="status" id="status"></p>
+    <div id="cards"></div>
+  </section>
+  <section id="detail" hidden>
+    <a id="back" href="./">← Examples</a>
+    <h1 id="title"></h1>
+    <div class="studio">
+      <div class="stage">
+        <canvas tabindex="0" aria-label="3D view. Drag to orbit, scroll to zoom and right drag to pan."></canvas>
+        <p id="loading" role="status"></p>
+        <div class="tools"><button id="wire" aria-pressed="false">Wireframe</button><button id="fit">Fit</button><button id="reset">Reset view</button></div>
+      </div>
+      <aside>
+        <a id="complete" hidden></a>
+        <p id="description"></p>
+        <h2>Current view</h2>
+        <dl><dt>Draw calls</dt><dd id="draws">—</dd><dt>Triangles</dt><dd id="triangles">—</dd><dt>Materials</dt><dd id="count">—</dd></dl>
+        <p class="fine" id="mode"></p>
+        <details><summary>Materials in view</summary><ul id="materials"></ul></details>
+        <details open><summary>Workshop</summary><div id="related"></div></details>
+        <a class="source" href="#source" id="jump">Read the Python ↓</a>
+      </aside>
+    </div>
+    <section id="source">
+      <h2>Source</h2><p id="edit"></p>
+      <select id="file" aria-label="Source file"></select>
+      <a id="github" target="_blank" rel="noopener">View on GitHub ↗</a>
+      <pre tabindex="0"><code></code></pre>
+    </section>
+  </section>
+</main>
+<script type="module" src="/src/examples.ts"></script>
+</body>
+</html>
