@@ -227,8 +227,10 @@ local function paint(mesh, p, faces)
 		local corner = {}
 		for j=1,3 do corner[j] = colors[p.indices[(i-1)*3+j]+1] end
 		mesh:SetFaceColors(face, corner)
-		for j, id in ipairs(mesh:GetFaceColors(face)) do
-			assert(id == corner[j], "Studio changed vertex paint")
+		local observed = mesh:GetFaceColors(face)
+		assert(#observed == 3, "Studio changed vertex paint")
+		for j=1,3 do
+			assert(observed[j] == corner[j], "Studio changed vertex paint")
 		end
 	end
 	-- Inspect the IDs assigned to faces, excluding unused mesh defaults.
