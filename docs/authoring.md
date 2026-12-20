@@ -233,6 +233,16 @@ and `weights`. The joints index the built asset's `bones`. Check the sidecar's
 `skeleton.weights.authored_parts` for part numbers and inspect the bend in
 the engine. A clean rest pose can hide a seam that opens under load.
 
+## Replace a group at a distance
+
+With `a.levels(2, shade=drop(1), shade_far=show_from(1))`, the detailed
+shade leaves as its stand-in appears. Keep both rules together. Keeping
+the original at every level would draw both shapes at once. Each part
+contributes its full narrowest width to the switch distance, even if the two
+silhouettes match. A large replacement may only appear when the whole prop
+is a few pixels across. For a nearer switch, remove the stand-in and try
+`a.levels(2, shade=simplify(.5))` on a group that supports simplification.
+
 ## Know what each check proves
 
 1. **Build.** Read target outcomes, group counts, warnings and far levels. Repeated placements

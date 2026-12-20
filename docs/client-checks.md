@@ -11,6 +11,16 @@ The first command loads the catalog, shows Python, package and launcher paths, a
 
 The optional smoke check runs CLI discovery, builds a small test asset, verifies the resulting GLB by rebuilding it, and decodes the preview in a temporary folder. Run one smoke check at a time on a machine sharing graphics work. Both commands accept `--json`. Keep the report local or remove machine-specific paths before sharing.
 
+## What we verified for 0.1.4
+
+The installed native package passed a build, revision and MCP check on Windows
+and Linux x86-64. The Linux housing asset passed Blender 5.2.0 LTS, Godot 4.7.2,
+three.js r187 and Unity 6000.2.3f1 with glTFast 6.21.0.
+[Apple Silicon CI](https://github.com/instruktlabs/greenware/actions/runs/49886682952/job/153736394011)
+built the portable wheel from the release source and checked a build, an edit,
+history, a saved camera and MCP. Intel Macs, Mac editor imports and Linux Unreal
+still need verification. [Share a platform report](https://github.com/instruktlabs/greenware/issues/1).
+
 ## What we verified for 0.1.3
 
 Each clean environment ran discovery, a build and an edit through the installed package. We checked the two saved revisions and the changed dial preview, including SDK and MCP calls. The [installed-wheel check](../tools/benchmark/README.md#installed-wheel-smoke-test) describes how to repeat this.

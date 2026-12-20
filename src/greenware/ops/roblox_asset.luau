@@ -227,11 +227,20 @@ local function paint(mesh, p, faces)
 		local corner = {}
 		for j=1,3 do corner[j] = colors[p.indices[(i-1)*3+j]+1] end
 		mesh:SetFaceColors(face, corner)
-		for j, id in ipairs(mesh:GetFaceColors(face)) do
-			assert(id == corner[j], "Studio changed vertex paint")
+		local observed = mesh:GetFaceColors(face)
+		assert(#observed == 3, "Studio changed vertex paint")
+		for j=1,3 do
+			assert(observed[j] == corner[j], "Studio changed vertex paint")
 		end
 	end
-	return #colors
+	-- Inspect the IDs assigned to faces, excluding unused mesh defaults.
+	for _, id in ipairs(colors) do
+		local c = mesh:GetColor(id)
+		if c.R ~= 1 or c.G ~= 1 or c.B ~= 1 or mesh:GetColorAlpha(id) ~= 1 then
+			return #colors, false
+		end
+	end
+	return #colors, true
 end
 
 -- Read the pixels back from the linked object, including their layout.
@@ -263,7 +272,7 @@ local function buildPart(p, model, level, bones, boneParts, roles, maps, images)
 	local mesh = assert(AssetService:CreateEditableMesh(), "Studio could not allocate a mesh")
 	local center, vertices, faces = fillMesh(mesh, p, M)
 	local worstWeight = if p.joints then skin(mesh, vertices, p, bones, center) else 0
-	local painted = paint(mesh, p, faces)
+	local painted, neutral = paint(mesh, p, faces)
 	local part = AssetService:CreateMeshPartAsync(Content.fromObject(mesh), {
 		RenderFidelity=Enum.RenderFidelity.Precise, CollisionFidelity=Enum.CollisionFidelity.Box})
 	part.Name = p.material .. "_" .. tostring(level)
@@ -315,6 +324,7 @@ local function buildPart(p, model, level, bones, boneParts, roles, maps, images)
 	report.surface = part.Material.Name
 	report.max_weight_error = worstWeight
 	report.paint_count = painted
+	report.neutral_paint = neutral
 	report.bones = #mesh:GetBones()
 	report.values = {}
 	for name, values in pairs(p.values) do

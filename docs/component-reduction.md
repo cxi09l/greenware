@@ -18,6 +18,11 @@ candidate adds no warning. Try a larger
 fraction in `simplify()` or give small fittings their own group and rule.
 These diagnostics belong to the build report. They do not change the bundle.
 
+When a face turns against its vertex normals, `simplify()` tries up to
+two local repairs. It keeps the incident triangles, reduces the rest and
+checks the whole mesh again. The result can exceed the requested fraction.
+If neither repair is safe, the original mesh and a warning remain.
+
 These checks use vertices referenced by the triangles. They weld exact float32
 positions across chart and normal splits to measure connectivity. Two surfaces
 meeting at such a point count as connected. The emitted vertex rows stay separate.

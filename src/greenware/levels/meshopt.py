@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from base64 import b64decode, b64encode
+from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
 from io import BytesIO
@@ -255,19 +256,81 @@ _REASONS = {
 }
 
 
+@dataclass
+class _Patch:
+    mesh: object
+    simplify: float
+    welded: np.ndarray | None = None
+    held: np.ndarray | None = None
+
+
+def _protect(source, rows):
+    """Hold all incident triangles, including matching rows across UV and normal splits."""
+    if source.welded is None:
+        positions = source.mesh.positions.astype("f4")
+        source.welded = np.unique(positions, axis=0, return_inverse=True)[1].ravel()
+    selected = np.zeros(len(source.welded), dtype=bool)
+    selected[source.welded[rows]] = True
+    incident = selected[source.welded][source.mesh.indices].any(axis=1)
+    if source.held is None:
+        source.held = incident
+        return True
+    if not np.any(incident & ~source.held):
+        return False
+    source.held |= incident
+    return True
+
+
+def _open_patch(source, job):
+    # A hole around each pin makes a border the existing simplifier
+    # locks. Reassemble before checking to catch a bad join or a lost shell.
+    if source.held is None:
+        return job
+    free = source.mesh.indices[~source.held]
+    target = max(1, round(len(free) * source.simplify))
+    if target >= len(free):
+        return None
+    return {**job, "indices": _pack(free, "<u4"), "target": target*3}
+
+
+def _combine(source, reply):
+    ids, faces, error = _candidate(source.mesh, reply)
+    if source.held is not None:
+        combined = np.concatenate([ids[faces], source.mesh.indices[source.held]])
+        ids, faces = np.unique(combined, return_inverse=True)
+        faces = faces.reshape(-1, 3).astype(source.mesh.indices.dtype)
+    return ids, faces, error
+
+
 def reduce_with_reasons(jobs, level):
-    """Also give the build a reason only when a smaller candidate failed a safety check."""
-    work = [_job(mesh, rule, level) for mesh, rule in jobs]
-    results = invoke(work)
-    for (mesh, _), result in zip(jobs, results, strict=True):
-        ids, indices, error = _candidate(mesh, result)
-        if len(indices) < mesh.triangles:
-            original = ids[indices]
-            reason, rows = _issue(mesh, original)
-            if reason:
-                # A changed shell with no surviving row was lost completely.
-                if reason == "topology" and not np.isin(rows, original).any():
-                    reason = "missing"
-                yield mesh, 0., f"The {len(indices)}-triangle candidate {_REASONS[reason]}."
-                continue
-        yield _gather(mesh, ids, indices), error, None
+    """Retry local orientation faults in batches. Check the entire rejoined mesh each time."""
+    sources = [_Patch(mesh, rule.simplify ** level) for mesh, rule in jobs]
+    pending = {i: _job(mesh, rule, level) for i, (mesh, rule) in enumerate(jobs)}
+    results = [None] * len(jobs)
+    for attempt in range(3):
+        if not pending:
+            break
+        retry = {}
+        replies = invoke(list(pending.values()))
+        for (i, job), result in zip(pending.items(), replies, strict=True):
+            source = sources[i]
+            mesh = source.mesh
+            ids, indices, error = _combine(source, result)
+            if len(indices) >= mesh.triangles and attempt:
+                continue  # Keep the original rejection if the retry saved nothing.
+            if len(indices) < mesh.triangles:
+                original = ids[indices]
+                reason, rows = _issue(mesh, original)
+                if reason:
+                    if reason == "topology" and not np.isin(rows, original).any():
+                        reason = "missing"
+                    results[i] = mesh, 0., f"The {len(indices)}-triangle candidate {_REASONS[reason]}."
+                    # An entirely inverted candidate has no valid region to salvage.
+                    if reason == "facing" and len(rows) < original.size and attempt < 2 and _protect(source, rows):
+                        patch = _open_patch(source, job)
+                        if patch is not None:
+                            retry[i] = patch
+                    continue
+            results[i] = _gather(mesh, ids, indices), error, None
+        pending = retry
+    yield from results

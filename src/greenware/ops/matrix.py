@@ -61,6 +61,8 @@ class MatrixResult(BaseModel):
             lines += [f"{name:<10} not checked here. {advice}" for name, advice in self.separate_targets.items()]
         for e in self.engines:
             state = "ok" if e.ok else "FAILED"
+            if e.checks.get("sampling_recheck", {}).get("qualified"):
+                state = "ok (1024 px)"
             lines.append(f"{e.engine:<10} {state:<7} {e.engine_version}  {e.picture}")
             if e.error:
                 lines.append(f"{'':<10} {e.error['code']}: {e.error['message']}")
@@ -69,6 +71,10 @@ class MatrixResult(BaseModel):
             lines += [f"{'':<10} {m}" for m in e.mismatches]
             if detail := e.checks.get("sampling_recheck"):
                 lines.append(f"{'':<10} {detail['message']}")
+                lines += [f"{'':<10} 256 px: {fault}" for fault in detail.get("original_mismatches", [])]
+            if plastic := e.checks.get("smooth_plastic"):
+                lines.append(f"           {plastic['message']}")
+                lines += [f"           Original: {fault}" for fault in plastic["original_mismatches"]]
             if e.engine == "roblox" and e.checks.get("loaded_plan_sha256"):
                 lines.append(f"{'':<10} Studio loaded the verified asset plan {e.checks['loaded_plan_sha256'][:12]}")
                 lines.append(f"{'':<10} {e.renderer}. Editor viewport shading is unverified.")
@@ -392,7 +398,7 @@ def _engine_report(engine, bundle, out) -> tuple[EngineReport, bytes | None]:
 
 
 def _sampling_recheck(report, bundle, work, roles, reference=None):
-    """Re-read the same locked asset once. Never replace the first receipt or change its verdict."""
+    """Keep the original reading and separately qualify sparse samples on the same locked asset."""
     from pathlib import Path
     from tempfile import TemporaryDirectory
 
@@ -403,7 +409,7 @@ def _sampling_recheck(report, bundle, work, roles, reference=None):
     faults = [fault for name, view in views.items() for fault in view_faults(name, "three", view)]
     if not faults or report.mismatches != faults:
         return  # Missing pictures, load errors and structural differences need other checks.
-    from greenware.matrix.sampling import explain
+    from greenware.matrix.sampling import explain, qualification
 
     panels = explain(report, bundle, work, work / "sampling", reference, views)
     prefix = f"Sampling check at {SCENE_SIZE} px on the same GLB"
@@ -419,7 +425,12 @@ def _sampling_recheck(report, bundle, work, roles, reference=None):
             larger = explain(second, bundle, probe, work / "sampling", cache.get("drawn"), views, detail=True)
             if larger:
                 detail["detail_panels"] = larger
-            if second.ok:
+            resolved = qualification(report, second, larger, len(bundle.sidecar.get("parts", [])))
+            if resolved:
+                detail.update(qualified=resolved, original_ok=False, original_mismatches=report.mismatches)
+                detail["message"] = (f"Warning: {SIZE} px comparison failed on a sparse sample. "
+                                     f"{prefix} passed with enough shared pixels. Original readings follow.")
+            elif second.ok:
                 detail["message"] = (f"{prefix} passed. The {SIZE} px comparison still failed. "
                                      "Inspect fine edges and adjacent colours before editing the asset.")
             else:
@@ -429,6 +440,9 @@ def _sampling_recheck(report, bundle, work, roles, reference=None):
                   "message": f"{prefix} unavailable ({type(error).__name__}). The original failure stands."}
     finally:
         DETAIL_VIEW.reset(token)
+    if detail.get("qualified"):
+        report.ok = True
+        report.mismatches = []
     if panels:
         detail["original_panels"] = panels
     report.checks["sampling_recheck"] = detail

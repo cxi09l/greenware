@@ -357,7 +357,7 @@ class Renderer:
         half = SIZE * eye_distance / (2 * focal) if far else (width_m / 2 if width_m else radius)
         cam, eye = camera(centre, direction, eye_distance, half, far)
         light, _ = camera(centre, SUN, radius * 4.0, radius * 1.5)
-        data = np.r_[cam.T.ravel(), light.T.ravel(), eye, 1.0, SUN, 0.0, wind, value, float(shadows)].astype("f4")
+        data = np.r_[cam.T.ravel(), light.T.ravel(), eye, 1.0, SUN, 0.0, wind, value, 2.0 if shadows else 0.0].astype("f4")
         self.device.queue.write_buffer(self.uniform, 0, data)
         enc = self.device.create_command_encoder()
         for shadow_pass in (True, False):

@@ -110,3 +110,55 @@ def publish_panels(work, out, checks):
         detail["message"] += " Comparison panels in matrix/three: " + ", ".join(saved)
     if stale:
         checks["unretired_sampling_files"] = stale
+
+def qualification(first, second, panels, part_count):
+    """Name the sparse measurements that a complete same-file repeat actually resolved."""
+    from greenware.matrix.sheet import HUE_CHROMA, MIN_PIXELS, PICTURE_ALLOWED, SCENE_SIZE, SIZE
+
+    if (first.engine != "three" or second.engine != "three" or first.ok or not second.ok
+            or first.error or second.error or second.mismatches or not first.loaded or first.loaded != second.loaded
+            or not all(row.get("same_as_bundle") and row.get("sha256") for row in second.loaded)):
+        return []
+    small = first.checks.get("pictures", {}).get("views", {})
+    large = second.checks.get("pictures", {}).get("views", {})
+    if set(small) != set(VIEWS) or set(large) != set(VIEWS):
+        return []
+    scale = SCENE_SIZE // SIZE
+    minimum = scale * MIN_PIXELS
+    reasons, faults = [], []
+    for name, view in small.items():
+        better = large[name]
+        if view_faults(name, "three", better):
+            return []
+        if not (errors := view_faults(name, "three", view)):
+            continue
+        faults.extend(errors)
+        if panels.get(name, {}).get("common", 0) < minimum:
+            return []
+        # Exclude gain, coverage, transparency, brightness and channel errors.
+        # Only remove a measurement from this local copy after proving it again.
+        remaining = dict(view, parts=dict(view["parts"]))
+        if view["outline"] > PICTURE_ALLOWED["outline"]:
+            sample = view.get("sampling", {})
+            if part_count != 1 or any(
+                sample.get(side, {}).get("mean_cross_section_px", 3) > 2
+                or sample.get(side, {}).get("pixels", minimum) >= minimum for side in ("sheet", "engine")
+            ):
+                return []
+            remaining["outline"] = 0
+            reasons.append(dict(view=name, measure="outline", shared_pixels=panels[name]["common"]))
+        for group, part in view["parts"].items():
+            if (part.get("hue_off") or 0) <= PICTURE_ALLOWED["hue"]:
+                continue
+            measured = better["parts"].get(group, {})
+            count = part.get("sample_pixels", 0)
+            rgb = measured.get("engine") or []
+            if (len(rgb) != 3 or max(rgb) - min(rgb) < HUE_CHROMA
+                    or not MIN_PIXELS <= count < minimum or not measured.get("compared")
+                    or measured.get("hue_off") is None or measured.get("sample_pixels", 0) < scale * count):
+                return []
+            remaining["parts"][group] = dict(part, hue_off=None)
+            reasons.append(dict(view=name, measure="hue", part=group, shared_pixels=measured["sample_pixels"]))
+        if view_faults(name, "three", remaining):
+            return []
+    return reasons if faults == first.mismatches else []

@@ -213,7 +213,7 @@ The first three columns describe editor availability. The last column lists wher
 | three.js in Chrome or Chromium | Yes | Yes | Yes | Windows, Linux |
 | [Godot](https://docs.godotengine.org/en/stable/about/system_requirements.html) | Yes | Yes | Yes | Windows, Linux |
 | [Blender](https://www.blender.org/download/requirements/) | Yes | Yes, current releases need Apple Silicon | Yes | Windows, Linux |
-| [Unity](https://docs.unity3d.com/Manual/system-requirements.html) | Yes | Yes | Yes, on the Ubuntu releases Unity lists | Windows |
+| [Unity](https://docs.unity3d.com/Manual/system-requirements.html) | Yes | Yes | Yes, on the Ubuntu releases Unity lists | Windows, Linux |
 | [Unreal](https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine) | Yes | Yes | Yes, from Epic’s Linux download or a source build | Windows |
 | [Roblox Studio](https://create.roblox.com/docs/studio/setup) | Yes | Yes | **No** | Windows |
 | [s&box](https://store.steampowered.com/app/590830) editor | Yes | **No** | Steam lists Linux for s&box, but Greenware’s editor check currently requires Windows. | Windows |
