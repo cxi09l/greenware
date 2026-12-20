@@ -6,7 +6,11 @@ import { gzipModel } from './scripts/transfer.mjs'
 import { variant, released } from './scripts/variant.mjs'
 import { enrichHomeHtml, generateStaticAssets } from './scripts/site-pages.mjs'
 
+import { checkedWorkshops, workshopMode } from './scripts/workshops.mjs'
+const workshops = workshopMode()
+const localStudies = process.env.GREENWARE_LOCAL_STUDIES === '1'
 const mode = { ...variant(), released: released() }
+if(localStudies && (mode.indexable || mode.released)) throw Error('Studies require a private preview')
 const read = name => readFileSync(fileURLToPath(new URL(name, import.meta.url)))
 const filmPath = new URL('.local/film.json', import.meta.url)
 const film = mode.figure && existsSync(filmPath) ? JSON.parse(readFileSync(filmPath, 'utf8')) : null
@@ -78,6 +82,8 @@ export default defineConfig({
   define: {
     __RELEASED__: JSON.stringify(mode.released),
     __FILM__: JSON.stringify(reel),
+    __STUDIES__: JSON.stringify(localStudies || workshops),
+    __WORKSHOPS_URL__: JSON.stringify(workshops ? '/library/workshops.json' : '/library/studies.json'),
     __FIGURE__: JSON.stringify(mode.figure),
   },
   server: { host: '127.0.0.1' },
@@ -90,6 +96,8 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         index: 'index.html',
+        ...(localStudies || workshops ? { dove: 'dove/index.html' } : {}),
+        explorer: 'examples/index.html',
         code: 'src/code.ts',
       },
     },
@@ -97,7 +105,8 @@ export default defineConfig({
   plugins: [
     {
       name: 'greenware-pages',
-      transformIndexHtml(html) {
+      transformIndexHtml(html, ctx) {
+        if (/^\/(examples|dove)\//.test(ctx.path)) return html
         return enrichHomeHtml(html, mode)
       },
       configureServer(server) {
@@ -171,6 +180,34 @@ export default defineConfig({
           ...covers.map(n => 'stills/' + n + '.webp'),
         ]
         for (const path of allowed) emit(path, read('public/' + path))
+        const manifest = read('public/library/index.json')
+        const media = new Set()
+        const entries = JSON.parse(manifest)
+        if (workshops) {
+          const reviewed = checkedWorkshops(path=>read('public/'+path))
+          Object.assign(entries,reviewed.media)
+          emit('library/workshops.json',reviewed.manifest)
+        }
+        if (localStudies) {
+          const studies = read('public/library/studies.json')
+          Object.assign(entries, JSON.parse(studies).media)
+          emit('library/studies.json', studies)
+        }
+        for (const { model, poster } of Object.values(entries)) {
+          for (const url of [model, poster].flat()) {
+            if (url.startsWith('/models/')) continue
+            if (!/^\/library\/[a-f0-9]{20}\.(glb|jpg|bin)$/.test(url)) throw Error('Invalid example media path')
+            media.add(url.slice(1))
+          }
+        }
+        for (const path of media) {
+          const data = read('public/' + path)
+          const key = createHash('sha256').update(data).digest('hex').slice(0, 20)
+          if (!path.startsWith('library/' + key + '.')) throw Error('Changed example media ' + path)
+          emit(path, data)
+        }
+        emit('library/index.json', manifest)
+        emit('library/sources.json', read('public/library/sources.json'))
         emit('_headers', buildHeaders(mode.indexable))
       },
     },

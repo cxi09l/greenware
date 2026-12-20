@@ -1,0 +1,14 @@
+body{margin:0;background:#172025;font:15px system-ui,sans-serif;color:white;overflow:hidden}
+canvas{display:block;touch-action:none}
+header,nav,section,#status{position:fixed;display:flex;gap:5px;align-items:center;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:95%;background:#101517dd;border:1px solid #ffffff3b;border-radius:18px;padding:5px;backdrop-filter:blur(12px)}
+[hidden]{display:none}
+header{top:12px;justify-content:space-between;gap:24px;padding:12px 20px}
+nav{bottom:16px;flex-wrap:wrap;justify-content:center;width:max-content}
+section{bottom:80px}
+#status{top:76px;white-space:normal;text-align:center;padding:8px 14px;font-size:13px}
+a{color:inherit;text-decoration:none;font-size:13px}
+button{font:inherit;font-weight:500;cursor:pointer;color:inherit;border:0;background:transparent;min-height:42px;min-width:44px;padding:6px 14px;border-radius:13px;touch-action:none;user-select:none}
+button:hover,button:focus-visible{background:#ffffff22}
+button[aria-pressed=true],button:active{color:#30201b;background:#f9ca8f}
+@media(max-width:600px){header{gap:10px;font-size:13px;padding:10px}a,button{font-size:12px}button{padding:4px 8px}section{bottom:130px}#status{top:64px;width:max-content;max-width:84%}}
+@media(pointer:fine){section{left:auto;right:14px;transform:none;bottom:16px}}
