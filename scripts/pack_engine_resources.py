@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "src/greenware/engine-resources.zip"
 THREE = ("LICENSE", "package.json", "build/three.module.js", "build/three.core.js",
          "examples/jsm/loaders/GLTFLoader.js", "examples/jsm/utils/BufferGeometryUtils.js",
-         "examples/jsm/utils/SkeletonUtils.js", "examples/jsm/libs/meshopt_decoder.module.js")
+         "examples/jsm/utils/SkeletonUtils.js", "examples/jsm/libs/meshopt_decoder.module.js",
+         "examples/jsm/lighting/LightProbeGridWebGL.js", "examples/jsm/lighting/LightProbeGridUtils.js")
 
 
 def members(dependencies):

@@ -15,7 +15,7 @@ pytestmark = [pytest.mark.engine, pytest.mark.three]
 def test_box_into_three(workspace):
     report = box_through("three", "M0-06")
     receipt = json.loads(Path(report["receipt"]).read_text(encoding="utf-8"))
-    assert receipt["engine_version"] == "three.js r187"
+    assert receipt["engine_version"] == "three.js r188"
     assert receipt["objects"][0]["uv_sets"] == ["uv:Float32Arrayx2", "uv1:Float32Arrayx2"]
     plain = receipt["plain"]
     assert plain["triangles"] == 12 and plain["file"] == "box.glb"

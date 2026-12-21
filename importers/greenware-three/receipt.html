@@ -421,30 +421,51 @@ function picture(object) {
 
 // The review sheet's side views, with the sheet's camera and sun as Greenware gives them in three.js's frame
 // (sheet-views.json, M2-08): orthographic, level 0 alone, on a clear background (alpha kept).
-// The sheet's sky, sky(y) = horizon + b*y + c*y*y in the normal's height y, as a light probe. three.js turns the
-// probe's coefficients into irradiance (shGetIrradianceAt) and a matte surface returns albedo * irradiance / pi, so
-// the coefficients are pi * the curve, through those constants: y from the second, y*y from the sixth and ninth
-// together (x*x + z*z cancel).
-function skyProbe(sky) {
-  const sh = new THREE.SphericalHarmonics3();
+// The sheet's sky, sky(y) = horizon + b*y + c*y*y in the normal's height y, as diffuse light alone. three.js r188
+// stopped lighting from LightProbe, and its ambient and hemisphere lights also reflect. A grid of one probe round the
+// asset keeps the old light: three.js turns the coefficients into irradiance (getLightProbeGridIrradiance) and a matte
+// surface returns albedo * irradiance / pi, so the coefficients are pi * the curve, through those constants: y from the
+// second, y*y from the sixth and ninth together (x*x + z*z cancel).
+async function skyProbe(sky, root) {
+  const { LightProbeGridWebGL } = await import("three/addons/lighting/LightProbeGridWebGL.js");
+  const sh = new Float32Array(28);  // nine colours in a row, padded to seven RGBA texels
   for (let i = 0; i < 3; i++) {
     const up = sky.up[i], h = sky.horizon[i], down = sky.down[i];
     const b = (up - down) / 2, c = (up + down) / 2 - h;
     const c8 = -Math.PI * c / 0.858086, c6 = c8 * 0.429043 / 0.743125;
     const c1 = Math.PI * b / 1.023328, c0 = (Math.PI * h - 0.286029 * c8) / 0.886227;
-    for (const [k, value] of [[0, c0], [1, c1], [6, c6], [8, c8]]) sh.coefficients[k].setComponent(i, value);
+    for (const [k, value] of [[0, c0], [1, c1], [6, c6], [8, c8]]) sh[k * 3 + i] = value;
   }
-  return new THREE.LightProbe(sh, 1.0);
+  // One probe's texture: each of the seven texels three times along the depth, itself and a padding slice either side.
+  const data = new Uint16Array(7 * 3 * 4);
+  for (let slice = 0; slice < 21; slice++) {
+    for (let j = 0; j < 4; j++) {
+      data[slice * 4 + j] = THREE.DataUtils.toHalfFloat(sh[Math.floor(slice / 3) * 4 + j]);
+    }
+  }
+  const texture = new THREE.Data3DTexture(data, 1, 1, 21);
+  texture.type = THREE.HalfFloatType;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  // The grid lights only what is inside it, so leave room round every level.
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root, true);
+  const size = box.getSize(new THREE.Vector3()).multiplyScalar(2).addScalar(1);
+  const grid = new LightProbeGridWebGL(size.x, size.y, size.z, 1, 1, 1);
+  box.getCenter(grid.position);
+  grid.updateBoundingBox();
+  grid.texture = texture;
+  return grid;
 }
 
 function sheetLight(spec) {
   if (!spec?.light) return null;
   return { sun: "a DirectionalLight of the sun strength",
-    sky: spec.light.environment ? "look-1 sky for ambient light and reflections" : "a LightProbe of the sky curve",
+    sky: spec.light.environment ? "look-1 sky for ambient light and reflections" : "a one-probe light grid of the sky curve",
     tone: "NeutralToneMapping", shadows: "a shadow map" };
 }
 
-function sheetViews(root, spec) {
+async function sheetViews(root, spec) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = spec.size;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -464,6 +485,7 @@ function sheetViews(root, spec) {
   // Khronos PBR Neutral, is three.js's NeutralToneMapping. The sheet's sun casts shadows, so this one does too, its
   // shadow camera fitted round each view.
   const light = spec.light;
+  let probe;
   const sun = new THREE.DirectionalLight(0xffffff, light ? light.sun_strength : 2.2);
   if (light) {
     sun.color.setRGB(...light.sun_colour, THREE.LinearSRGBColorSpace);
@@ -487,7 +509,8 @@ function sheetViews(root, spec) {
       scene.environment = map;
       scene.environmentIntensity = sky.diffuse;
     } else {
-      scene.add(skyProbe(light.sky));
+      probe = await skyProbe(light.sky, root);
+      scene.add(probe);
     }
   } else {
     scene.add(sun, sun.target, new THREE.AmbientLight(0x8a8f99, 1.0));
@@ -526,11 +549,12 @@ function sheetViews(root, spec) {
     root.levels.forEach((l, i) => { l.object.visible = i === spec.level; });
   }
   scene.environment?.dispose();
+  probe?.texture.dispose();
   renderer.dispose();
   return { views: out, far };
 }
 
-function sceneReceipt(root, spec) {
+async function sceneReceipt(root, spec) {
   root.updateMatrixWorld(true);
   const ids = new Map();
   function id(o) {
@@ -564,7 +588,7 @@ function sceneReceipt(root, spec) {
       rigs: [...rigs], slots, triangles, world: [0, 4, 8, 12].map((i) => m.slice(i, i + 4)) });
   }
   const pic = picture(root);
-  const comparison = spec ? sheetViews(root, spec) : null;
+  const comparison = spec ? await sheetViews(root, spec) : null;
   return { receipt: { receipt: "receipt-1", engine: "three", engine_version: `three.js r${THREE.REVISION}`,
            importer: IMPORTER, asset: root.name, placements, loaded: root.userData.greenwareLoaded,
            renderer: pic.renderer, picture: "picture.png", skipped: ["full detail only, no gameplay shapes or clips"] },
@@ -616,24 +640,22 @@ async function main() {
     body.far = tops.slice(1).map((level, i) => ({level: i + 1, ...skin(root, level)}));
   }
   const spec = q.get("views") ? await (await fetch(q.get("views"))).json() : undefined;
-  return {
-    receipt: {
-      receipt: "receipt-1", engine: "three", engine_version: `three.js r${THREE.REVISION}`, importer: IMPORTER,
-      asset: root.name, levels, objects, bounds: objects[0].bounds, corners: corners(tops[0]),
-      two_sided: [...new Set(tops.flatMap(twoSided))].sort(),
-      materials: materials(tops), bound: bound(tops),
-      role_list: Object.fromEntries(Object.entries(roles ?? {}).map(([name, m]) => [name, m.uuid])),
-      part_names: Object.fromEntries((root.userData.greenware.parts || []).map(p => [p.id, p.group])),
-      joints: joints(tops[0]), sockets: sockets(tops[0]),
-      switch: sw, collision: collision(root), gameplay: g, damage: damage(root, tops), skin: body, names: names(root, tops),
-      picture: "picture.png", loaded: root.userData.greenwareLoaded,
-      renderer: pic.renderer, skipped: Object.keys(g.project || {}).sort().map((ns) => `project:${ns}`),
-    },
-    picture: pic.url,
-    ...(() => { const s = spec ? sheetViews(root, spec) : null; return { sheet: s && s.views, far: s ? s.far : {} }; })(),
-    sheet_light: sheetLight(spec),
-    spec,
+  const receipt = {
+    receipt: "receipt-1", engine: "three", engine_version: `three.js r${THREE.REVISION}`, importer: IMPORTER,
+    asset: root.name, levels, objects, bounds: objects[0].bounds, corners: corners(tops[0]),
+    two_sided: [...new Set(tops.flatMap(twoSided))].sort(),
+    materials: materials(tops), bound: bound(tops),
+    role_list: Object.fromEntries(Object.entries(roles ?? {}).map(([name, m]) => [name, m.uuid])),
+    part_names: Object.fromEntries((root.userData.greenware.parts || []).map(p => [p.id, p.group])),
+    joints: joints(tops[0]), sockets: sockets(tops[0]),
+    switch: sw, collision: collision(root), gameplay: g, damage: damage(root, tops), skin: body, names: names(root, tops),
+    picture: "picture.png", loaded: root.userData.greenwareLoaded,
+    renderer: pic.renderer, skipped: Object.keys(g.project || {}).sort().map((ns) => `project:${ns}`),
   };
+  // After the receipt: the sheet moves the asset to its own scene and hides levels.
+  const comparison = spec ? await sheetViews(root, spec) : null;
+  return { receipt, picture: pic.url, sheet: comparison && comparison.views, far: comparison ? comparison.far : {},
+           sheet_light: sheetLight(spec), spec };
 }
 
 main().then((r) => { window.__greenware = r; }, (e) => { window.__greenware = { error: String(e && e.stack || e) }; });
