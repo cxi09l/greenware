@@ -141,3 +141,17 @@ test('Skinned sole clears the rear cowl and saddle on both arcs',()=>{
     assert.ok(crossed)
   }
 })
+
+
+test('Swing knee bends toward the toes throughout the saddle crossing',()=>{
+  for(const [side,,far] of sides)for(let i=0;i<=120;i++){
+    const t=.41+.46*i/120
+    mount(t,side)
+    const hip=position(far+'_upper_leg'),ankle=position(far+'_foot')
+    const axis=ankle.clone().sub(hip).normalize()
+    const bend=position(far+'_lower_leg').sub(hip)
+    bend.addScaledVector(axis,-bend.dot(axis))
+    const forward=position(far+'_toes').sub(ankle).normalize()
+    assert.ok(bend.dot(forward)>.01,far+' knee folding back at '+t)
+  }
+})
