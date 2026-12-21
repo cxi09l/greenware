@@ -27,11 +27,16 @@ jobs:
           git rev-parse HEAD 'HEAD^{tree}'
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends libvulkan1 mesa-vulkan-drivers python3-venv
+          shopt -s nullglob
+          runtimes=("$RUNNER_TOOL_CACHE"/Python/3.13.*/x64/bin)
+          test -x "${runtimes[0]}/python3.13"
+          export PATH="${runtimes[0]}:$PATH"
+          echo "${runtimes[0]}" >> "$GITHUB_PATH"
           rustup toolchain install 1.94.1 --profile minimal
           python3 -m venv "$RUNNER_TEMP/build-tools"
           export PATH="$RUNNER_TEMP/build-tools/bin:$PATH"
           python -m pip install --only-binary=:all: uv==0.12.17 maturin==1.10.2
-          uv sync --locked --no-install-project --all-groups --python 3.12
+          uv sync --locked --no-install-project --all-groups --python 3.13
           .venv/bin/python scripts/one_at_a_time.py .venv/bin/python scripts/build_wheels.py --out out/wheels
           sha256sum out/wheels/*
           echo "$RUNNER_TEMP/build-tools/bin" >> "$GITHUB_PATH"
@@ -42,7 +47,7 @@ jobs:
           mkdir -m 700 "$XDG_RUNTIME_DIR"
           for kind in plain native; do
             export UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/$kind"
-            uv sync --locked --no-install-project --no-dev --python 3.12
+            uv sync --locked --no-install-project --no-dev --python 3.13
             p="$UV_PROJECT_ENVIRONMENT/bin/python"
             tag='py3-none-any'
             if [[ "$kind" == native ]]; then tag='cp311-abi3-manylinux*'; fi
