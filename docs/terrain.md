@@ -124,7 +124,9 @@ Colours are linear RGB in [0, 1]. The sun vector points toward the sun in scene 
 The light is directional. Omit the mist settings for clear air. With a distance alone the mist
 takes the sky colour. The distance in metres is where the fog contributes about 63 percent.
 The engines differ in falloff, blending and tone mapping. Expect the same direction and
-distance with visible differences in haze.
+distance with visible differences in haze. From three.js r188 the helper's sky fill also shows as a
+reflection, so metals and wet or glossy surfaces look brighter than in r187 and earlier. Lower `fill.intensity`
+to reduce it.
 
 The record, sidecar and measurements carry these choices. Geometry imports leave project lights
 and world settings alone. Apply the detached choices from the [Godot](../importers/greenware-godot/README.md)

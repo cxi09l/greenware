@@ -147,7 +147,7 @@ NOTICE_PHRASES = {
 # Upstream texts inside the packaged archives, pinned for the versions package-lock.json records.
 EARCUT_NOTICE = ("importers/greenware-three/THIRD_PARTY_NOTICES.txt",
                  "a8a268a58b16f968a8fecf08e906db392ba36aed57a9cd55de258c6a5621f431")
-THREE_LICENSES = {"0.187.0": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"}
+THREE_LICENSES = {"0.188.0": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"}
 MESHOPT_LICENSES = {"1.1.1": "f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26"}
 # Checkout folders that never ship, at any depth and inside packaged archives.
 PRIVATE_FOLDERS = {"site", "projects", "agent", "evidence", "out", "dist", ".git", ".venv", ".local"}

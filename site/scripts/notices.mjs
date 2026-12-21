@@ -18,7 +18,7 @@ notices.push('Mapbox Earcut\n' + earcut)
 // The Three.js distribution includes the meshoptimizer decoder as a separate work.
 const decoder = await readFile('node_modules/three/examples/jsm/libs/meshopt_decoder.module.js', 'utf8')
 const license = execFileSync('tar', ['-xOf', '../src/greenware/levels/meshoptimizer-1.1.1.tgz', 'package/LICENSE.md'], { encoding: 'utf8' })
-if (!/Built from meshoptimizer 1\.1(?:\.\d+)?\s/.test(decoder) ||
+if (!/Built from meshoptimizer 1\.3(?:\.\d+)?\s/.test(decoder) ||
     !license.includes('2016-2026 Arseny Kapoulkine') || !license.includes('MIT License'))
   throw Error('Review the meshoptimizer notice for this decoder before staging the site.')
 notices.push('Meshoptimizer decoder\n' + license)

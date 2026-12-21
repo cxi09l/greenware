@@ -42,7 +42,7 @@ bundle. Use the individual asset for far levels. A scene import starts at full d
 ## three.js
 
 Use the optional module with a project's `three/webgpu` renderer and `three/tsl`
-(tested with r187). The small three.js files in the engine archive cover the ordinary
+(tested with r188). The small three.js files in the engine archive cover the ordinary
 loader. Use the full three.js package from the game for the node material.
 
 ```js

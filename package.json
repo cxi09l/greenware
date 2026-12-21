@@ -6,6 +6,6 @@
   "devDependencies": {
     "gltf-validator": "2.0.0-dev.3.10",
     "meshoptimizer": "1.1.1",
-    "three": "0.187.0"
+    "three": "0.188.0"
   }
 }
