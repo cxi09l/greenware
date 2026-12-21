@@ -1,4 +1,4 @@
-name: Publish Greenware 0.1.4
+name: Publish Greenware 0.1.5
 on:
   workflow_dispatch:
 permissions: {}
@@ -18,14 +18,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir dist
-          gh api -H 'Accept: application/octet-stream' repos/instruktlabs/greenware/releases/assets/893102854 > dist/greenware-0.1.4-cp311-abi3-manylinux_2_34_x86_64.whl
-          echo '9aefd7cbff0bb1b93bb12f84815ef20bea5b1ab6184918a76bfad805c4007362  dist/greenware-0.1.4-cp311-abi3-manylinux_2_34_x86_64.whl' | sha256sum --check --strict
-          gh api -H 'Accept: application/octet-stream' repos/instruktlabs/greenware/releases/assets/893102861 > dist/greenware-0.1.4-cp311-abi3-win_amd64.whl
-          echo 'b1f8fc2aaef4007981cb833e61a1380a0e60ebce244e4b78ebb43728dd591277  dist/greenware-0.1.4-cp311-abi3-win_amd64.whl' | sha256sum --check --strict
-          gh api -H 'Accept: application/octet-stream' repos/instruktlabs/greenware/releases/assets/893102849 > dist/greenware-0.1.4-py3-none-any.whl
-          echo '82defd181bd2e7889207dd54c35c8569e3fce09056f248538e8bdb0868f98cfe  dist/greenware-0.1.4-py3-none-any.whl' | sha256sum --check --strict
-          gh api -H 'Accept: application/octet-stream' repos/instruktlabs/greenware/releases/assets/893102853 > dist/greenware-0.1.4.tar.gz
-          echo '297089e8dc17a8491f2511bb89ce886f47dbb8682af7715b18d40877513253f8  dist/greenware-0.1.4.tar.gz' | sha256sum --check --strict
+          gh api -H 'Accept: application/octet-stream' repos/instruktlabs/greenware/releases/assets/913503391 > dist/greenware-0.1.5-cp311-abi3-manylinux_2_34_x86_64.whl
+          echo '74efc7a749e7e3c19b882252bbd078ed71fe0dd23ce3254c169daaa2fafcfafc  dist/greenware-0.1.5-cp311-abi3-manylinux_2_34_x86_64.whl' | sha256sum --check --strict
+          gh api -H 'Accept: application/octet-stream' repos/instruktlabs/greenware/releases/assets/913503399 > dist/greenware-0.1.5-cp311-abi3-win_amd64.whl
+          echo 'f3e828ae367fc40a17c66b50f8aaf4cb58002481349812c6c2bf4a49aa90e425  dist/greenware-0.1.5-cp311-abi3-win_amd64.whl' | sha256sum --check --strict
+          gh api -H 'Accept: application/octet-stream' repos/instruktlabs/greenware/releases/assets/913503390 > dist/greenware-0.1.5-py3-none-any.whl
+          echo '36501d78815ce12322d282eb6ddce8f472ba0d650ceb9bbe0f6fd4de45170482  dist/greenware-0.1.5-py3-none-any.whl' | sha256sum --check --strict
+          gh api -H 'Accept: application/octet-stream' repos/instruktlabs/greenware/releases/assets/913503394 > dist/greenware-0.1.5.tar.gz
+          echo 'a30c5ebbc610ec88f797c54e61ea55ff2b47051b15aaf486ed0fa1e525779961  dist/greenware-0.1.5.tar.gz' | sha256sum --check --strict
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: distributions
@@ -48,10 +48,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(find dist -type f | wc -l)" -eq 4
-          echo '9aefd7cbff0bb1b93bb12f84815ef20bea5b1ab6184918a76bfad805c4007362  dist/greenware-0.1.4-cp311-abi3-manylinux_2_34_x86_64.whl' | sha256sum --check --strict
-          echo 'b1f8fc2aaef4007981cb833e61a1380a0e60ebce244e4b78ebb43728dd591277  dist/greenware-0.1.4-cp311-abi3-win_amd64.whl' | sha256sum --check --strict
-          echo '82defd181bd2e7889207dd54c35c8569e3fce09056f248538e8bdb0868f98cfe  dist/greenware-0.1.4-py3-none-any.whl' | sha256sum --check --strict
-          echo '297089e8dc17a8491f2511bb89ce886f47dbb8682af7715b18d40877513253f8  dist/greenware-0.1.4.tar.gz' | sha256sum --check --strict
+          echo '74efc7a749e7e3c19b882252bbd078ed71fe0dd23ce3254c169daaa2fafcfafc  dist/greenware-0.1.5-cp311-abi3-manylinux_2_34_x86_64.whl' | sha256sum --check --strict
+          echo 'f3e828ae367fc40a17c66b50f8aaf4cb58002481349812c6c2bf4a49aa90e425  dist/greenware-0.1.5-cp311-abi3-win_amd64.whl' | sha256sum --check --strict
+          echo '36501d78815ce12322d282eb6ddce8f472ba0d650ceb9bbe0f6fd4de45170482  dist/greenware-0.1.5-py3-none-any.whl' | sha256sum --check --strict
+          echo 'a30c5ebbc610ec88f797c54e61ea55ff2b47051b15aaf486ed0fa1e525779961  dist/greenware-0.1.5.tar.gz' | sha256sum --check --strict
       - name: Prepare the pinned publisher
         run: |
           python3 -m venv publisher

@@ -1,0 +1,76 @@
+name: Linux package check
+on:
+  pull_request:
+    paths:
+      - .github/workflows/linux-package.yml
+      - pyproject.toml
+      - src/greenware/__init__.py
+permissions:
+  contents: read
+jobs:
+  wheels:
+    if: github.repository == 'instruktlabs/greenware' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: 1.94.1
+      PYTHONDONTWRITEBYTECODE: '1'
+      CARGO_BUILD_JOBS: '2'
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and verify the portable and Linux wheels
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD 'HEAD^{tree}'
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libvulkan1 mesa-vulkan-drivers python3-venv
+          shopt -s nullglob
+          runtimes=("$RUNNER_TOOL_CACHE"/Python/3.13.*/x64/bin)
+          test -x "${runtimes[0]}/python3.13"
+          export PATH="${runtimes[0]}:$PATH"
+          echo "${runtimes[0]}" >> "$GITHUB_PATH"
+          rustup toolchain install 1.94.1 --profile minimal
+          python3 -m venv "$RUNNER_TEMP/build-tools"
+          export PATH="$RUNNER_TEMP/build-tools/bin:$PATH"
+          python -m pip install --only-binary=:all: uv==0.12.17 maturin==1.10.2
+          uv sync --locked --no-install-project --all-groups --python 3.13
+          .venv/bin/python scripts/one_at_a_time.py .venv/bin/python scripts/build_wheels.py --out out/wheels
+          sha256sum out/wheels/*
+          echo "$RUNNER_TEMP/build-tools/bin" >> "$GITHUB_PATH"
+      - name: Compare two clean installs
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/runtime"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          tools_path="$PATH"
+          for kind in plain native; do
+            export UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/$kind"
+            uv sync --locked --no-install-project --no-dev --python 3.13
+            export PATH="$UV_PROJECT_ENVIRONMENT/bin:$tools_path"
+            p="$UV_PROJECT_ENVIRONMENT/bin/python"
+            tag='py3-none-any'
+            if [[ "$kind" == native ]]; then tag='cp311-abi3-manylinux*'; fi
+            uv pip install --python "$p" --no-index --no-deps out/wheels/greenware-*-$tag.whl
+            uv pip check --python "$p"
+            "$p" -P -c 'import greenware, sys, importlib.util, tomllib; assert greenware.__version__==tomllib.load(open("pyproject.toml","rb"))["project"]["version"]; assert bool(importlib.util.find_spec("greenware._native_core")) == (sys.argv[1]=="native"); print(greenware.__version__)' "$kind"
+            "$p" -P -m greenware discover --capabilities --brief
+            "$p" scripts/one_at_a_time.py "$p" -P tools/benchmark/check_install.py "$RUNNER_TEMP/$kind-client"
+          done
+          for part in housing.glb pictures/dial.png sheet.png; do
+            cmp "$RUNNER_TEMP/plain-client/studio/out/housing/$part" "$RUNNER_TEMP/native-client/studio/out/housing/$part"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: checked-linux-wheel
+          path: out/wheels/greenware-*-cp311-abi3-manylinux*.whl
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-install-pictures
+          path: ${{ runner.temp }}/*-client/**/*.png
+          if-no-files-found: error
+          retention-days: 3
