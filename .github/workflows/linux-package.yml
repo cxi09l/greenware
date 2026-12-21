@@ -45,9 +45,11 @@ jobs:
           set -euo pipefail
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/runtime"
           mkdir -m 700 "$XDG_RUNTIME_DIR"
+          tools_path="$PATH"
           for kind in plain native; do
             export UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/$kind"
             uv sync --locked --no-install-project --no-dev --python 3.13
+            export PATH="$UV_PROJECT_ENVIRONMENT/bin:$tools_path"
             p="$UV_PROJECT_ENVIRONMENT/bin/python"
             tag='py3-none-any'
             if [[ "$kind" == native ]]; then tag='cp311-abi3-manylinux*'; fi
