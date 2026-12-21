@@ -134,7 +134,7 @@ const authoredJsChunks = []
 const uiJsChunks = []
 const expectedAssets = [
   ...(figure ? ['actor'] : []),
-  ...(workshops ? ['dove','dove:css','GLTFLoader','model-bytes','modulepreload-polyfill'] : []),
+  ...(workshops ? ['dove','dove:css','GLTFLoader','model-bytes','character-passes','dove-figure','figure.model'] : []),
   'examples', 'explorer', 'explorer:css', 'example-model', 'OrbitControls', 'preload-helper', 'works',
   'code', 'flight', 'graphics', 'index', 'library', 'sample', 'tides', 'ui', 'viewer',
   'code:css', 'index:css', 'ui:css',
@@ -153,6 +153,7 @@ for (const name of expectedAssets) {
     if (!['tides', 'flight', 'actor', 'GLTFLoader'].includes(base)) uiJsChunks.push(matches[0])
   }
 }
+assert.match(readText(expected.find(f => /^assets\/preload-helper-[a-zA-Z0-9_-]{8}\.js$/.test(f))), /relList.*modulepreload/, 'Missing modulepreload polyfill')
 
 // Strict no-leak checks across every emitted text artifact (including full /home/<user>/ paths and emails).
 const leakPattern = /sourceMappingURL=|file:\/\/\/|[a-z]:[\\/]+Users[\\/]|\/(?:home|Users)\/[^/\r\n]+\/|\/\.local\/|projects[\\/]bane|evidence[\\/]M1-10|fixtures[\\/]trial|portrait_eyes\.py|_lay_strands|studies[\\/]reduce|studies[\\/]finish21|\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/i
