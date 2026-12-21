@@ -10,5 +10,13 @@ a{color:inherit;text-decoration:none;font-size:13px}
 button{font:inherit;font-weight:500;cursor:pointer;color:inherit;border:0;background:transparent;min-height:42px;min-width:44px;padding:6px 14px;border-radius:13px;touch-action:none;user-select:none}
 button:hover,button:focus-visible{background:#ffffff22}
 button[aria-pressed=true],button:active{color:#30201b;background:#f9ca8f}
-@media(max-width:600px){header{gap:10px;font-size:13px;padding:10px}a,button{font-size:12px}button{padding:4px 8px}section{bottom:130px}#status{top:64px;width:max-content;max-width:84%}}
-@media(pointer:fine){section{left:auto;right:14px;transform:none;bottom:16px}}
+@media(max-width:600px){header{gap:10px;font-size:13px;padding:10px}a,button{font-size:12px}button{padding:4px 8px}section{bottom:176px}#status{top:64px;width:max-content;max-width:84%}}
+@media(min-width:1140px) and (pointer:fine){section{left:auto;right:14px;transform:none;bottom:16px}}
+
+#cost{position:fixed;top:12px;right:12px;background:#101517ea;padding:10px 14px;border-radius:14px;color:white;font:12px/1.5 system-ui;max-width:min(400px,84vw);max-height:60vh;overflow:auto}
+#cost summary{cursor:pointer}
+#cost table{width:100%;margin:8px 0;font-variant-numeric:tabular-nums}
+#cost td,#cost th{text-align:right;padding-left:7px}
+#cost :is(td,th):first-child{text-align:left;padding-left:0}
+#cost tbody tr:first-child{color:#f9ca8f;font-weight:bold}
+@media(max-width:800px){#cost{top:117px;right:8px;font-size:11px}}

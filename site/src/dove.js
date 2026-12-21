@@ -1,3 +1,15 @@
+import { treeCards } from './dove-trees.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import figure from './data/figure.model.json'
+import { readBytes } from './transfer'
+import { characterPasses } from './character-passes'
+import { cockpitArms, cockpitView, facing, approachBike } from './dove-arms.js'
+import { fresh, advance, revs, roadOrigin } from './dove-drive.js'
+import { mirrors } from './dove-mirrors.js'
+import { levelsReady, batches, simplifyShadow } from './dove-batches.js'
+import { roadShadows } from './dove-pages.js'
+import { finishBike } from './dove-bike.js'
+import { measureRide } from './dove-stats.js'
 import './dove.css'
 import { modelBytes } from './model-bytes'
 import * as T from 'three'
@@ -13,8 +25,8 @@ const scene=new T.Scene(), camera=new T.PerspectiveCamera(43,innerWidth/innerHei
 const controls=new OrbitControls(camera,renderer.domElement)
 const sun=new T.DirectionalLight(0xffd59d,3.55),sky=new T.HemisphereLight(0xc8ddff,0xffc597,1.28)
 sun.castShadow=true
-sun.shadow.mapSize.set(4096,4096)
-Object.assign(sun.shadow.camera,{left:-23,right:23,top:21,bottom:-21,near:.5,far:140})
+sun.shadow.mapSize.set(1024,1024)
+Object.assign(sun.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.5,far:140})
 sun.shadow.normalBias=.006;sun.shadow.bias=-.000033;sun.shadow.radius=2
 sun.shadow.camera.updateProjectionMatrix()
 scene.add(sun,sky,sun.target)
@@ -52,7 +64,7 @@ const anisotropy=renderer.capabilities.getMaxAnisotropy()
 const spanAt=i=>((i%4)+4)%4===1
 const ROAD=2.67
 const TILE=40
-const LIMIT=480
+let origin=0,follow=false,drive=fresh(),stridePhase=0,walkBlend=0,travel=0
 const center=x=>Math.round(x/TILE)
 const offset=x=>x-center(x)*TILE
 
@@ -77,8 +89,10 @@ function markers(){
    }
  }
  posts.count=j
- posts.castShadow=posts.receiveShadow=true
+ posts.receiveShadow=true
+ posts.name="Markers"
  scene.add(posts)
+ return posts
 }
 
 // Put grit, irregular streaks and chips on steel and concrete in physical coordinates.
@@ -138,7 +152,7 @@ function dressBridge(bridge,road){
 // Mirror along the end planes. Both sides of each join then share the exact sampled rock profile.
 function corridor(source,bridge){
  const stations=new T.Group()
- const extensions=[]
+
  let road
  source.traverse(o=>{
    if(!o.isMesh)return
@@ -147,7 +161,12 @@ function corridor(source,bridge){
  })
  // The bridge takes over the middle 28 metres. Keep the real shoulders and approaches.
  const end=road.geometry.attributes.position
- for(let i=0;i<end.count;i++)end.setX(i,clamp(end.getX(i),-20,20))
+ for(let i=0;i<end.count;i++){
+   end.setX(i,clamp(end.getX(i),-20,20))
+   if(end.getY(i)>ROAD-.036)end.setY(i,ROAD)
+ }
+ road.geometry.computeBoundingBox()
+ road.geometry.computeBoundingSphere()
  const geo=road.geometry.clone(),p=geo.attributes.position
  for(let j=0;j<p.count;j++){
    const value=p.getX(j),f=clamp((Math.abs(value)-4.795)/(20-4.795),0,1)
@@ -202,30 +221,44 @@ function corridor(source,bridge){
    }
    for(const node of tile.children){
      if(!/^(scrub|joshua)/.test(node.name))continue
-     if(i)node.rotateY(Math.sin(i*5+node.position.x)*2)
-     extensions.push([i,node,node.name.startsWith('scrub')])
+     const phase=((i%4)+4)%4
+     if(phase)node.rotateY(Math.sin(phase*5+node.position.x)*2)
    }
    stations.add(tile)
  }
- stations.userData.dress=extensions
+ const cards=treeCards(renderer,stations)
+ // Mirrors stop at 77 m. Distant silhouettes belong to the main view only.
+ cards.layers.set(7)
+ camera.layers.enable(7)
+ const instances=batches(stations)
+ // Original terrain stays available for walking raycasts, outside the render list.
+ stations.userData.tiles=stations.children.slice()
+ stations.clear()
+ stations.add(instances.group,cards)
+ stations.userData.instances=instances
+ stations.traverse(o=>{if(o.isMesh)pages.bind(o.material)})
  scene.remove(source)
  scene.add(stations)
  return stations
 }
-function rangeDetail(road,x){
- for(const tile of road.children)tile.visible=Math.abs(x-tile.position.x)<206
- for(const [i,node,small] of road.userData.dress){
-   const distance=Math.abs(x-i*TILE)
-   node.visible=distance<(small?65:150)
-   for(const mesh of node.children)mesh.castShadow=distance<43
- }
-}
+const pages=roadShadows(renderer)
+const measure=measureRide(renderer,camera)
+let posts,rearView,rider,walkFacing=0
 const views=[[3.65,-15.48,2.38,-3.49,-5.35,2.97,46]]
 let index=0
 function render(){
- if(land)rangeDetail(land,camera.position.x)
- dome.position.x=camera.position.x
- renderer.render(scene,camera)
+ if(!land || !posts)return
+ measure(()=>{
+   const direction=dome.material.uniforms.s.value
+   pages.bake(land,posts,direction)
+   rearView(renderer,scene,land,camera,dome,sun)
+   land.userData.instances.prepare(camera)
+   if(mode==='walk')sun.target.position.set(foot.x-origin,foot.y-.98,foot.z)
+   else sun.target.position.copy(bike.position)
+   sun.position.copy(sun.target.position).addScaledVector(direction,60)
+   dome.position.x=camera.position.x
+   renderer.render(scene,camera)
+ })
 }
 function angle(evening){
  sun.position.set(evening?-43:44,evening?26:47,evening?32:22)
@@ -245,10 +278,12 @@ function pose(i,evening=true){
 
 const keys=new Set()
 let mode='view',wet=false,noon=false,x=-10,z=1.18,dir=1,speed=0,heading=0,pitch=0,bike,land
+let glance=0,tilt=0,drag=0
 let foot=new T.Vector3(),tip='',last=0,steer=0
 const sites={}
 const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
 async function start(){
+ await levelsReady
  const {media}=await (await fetch(__WORKSHOPS_URL__)).json()
  async function load(name){
    const m=media[name==='runoff'?name:'local:dove/'+name]
@@ -266,8 +301,65 @@ async function start(){
  scene.remove(bridge)
  land=sites.dry=corridor(dry,bridge)
  bike=motorcycle
+ rearView=mirrors(bike)
+ finishBike(bike)
+ bike.traverse(o=>{if(o.isMesh)pages.bind(o.material)})
+ let loading=false,arms
+ async function loadGuest(){
+   if(!__FIGURE__ || rider || loading)return
+   loading=true
+   const label=$('rider')
+   label.textContent='Loading rider…'
+   try{
+     const [{createFigureRider},bytes]=await Promise.all([
+       import('./dove-figure.js'),readBytes(figure,new AbortController().signal)
+     ])
+     const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'')
+     const next=createFigureRider(gltf)
+     gltf.scene.traverse(o=>{
+       if(!o.isMesh)return
+       o.frustumCulled=false
+       o.castShadow=o.receiveShadow=true
+       pages.bind(o.material)
+       o.userData.rider=true
+     })
+     arms=cockpitArms(gltf.scene)
+     const passes=characterPasses(gltf.scene)
+     passes?.camera(camera)
+     passes?.light(sun)
+     if(passes){
+       simplifyShadow(passes.shadow)
+       passes.shadow.userData.rider=true
+     }
+     rider=next
+     label.textContent='Bane · Fan art'
+   }catch(error){
+     console.error(error)
+     label.textContent='Retry rider'
+   }finally{loading=false}
+ }
+ $('rider').onclick=loadGuest
+ function showRider(){
+   if(!rider)return
+   const mounted=mode==='ride'
+   rider.root.visible=mounted||(follow&&mode==='walk')
+   arms(mounted&&!follow)
+   if(!rider.root.visible)return
+   const parent=mounted?bike:scene
+   if(rider.root.parent!==parent)parent.add(rider.root)
+   if(mounted){
+     rider.root.position.set(0,0,0)
+     rider.root.rotation.set(0,0,0)
+     rider.poseRide({roll:drive.roll,speed,brake:drive.brake})
+   }else{
+     rider.root.position.set(foot.x-origin,foot.y-1.65,foot.z)
+     rider.root.rotation.set(0,-walkFacing,0)
+     rider.poseWalk({phase:stridePhase,blend:walkBlend})
+   }
+ }
  const wheels=['roll_front','roll_rear'].map(k=>bike.getObjectByName(k))
  const rest=wheels.map(o=>o?.quaternion.clone())
+ const hubs=wheels.map(o=>o.position.clone())
  const lift=-new T.Box3().setFromObject(bike).min.y
  const dial=document.createElement('canvas')
  dial.width=dial.height=256
@@ -275,6 +367,7 @@ async function start(){
  const gaugeTexture=new T.CanvasTexture(dial)
  gaugeTexture.colorSpace=T.SRGBColorSpace
  const gauge=new T.Mesh(new T.CircleGeometry(.051,48),new T.MeshBasicMaterial({map:gaugeTexture}))
+ gauge.name="Speedometer"
  gauge.position.set(.346,1.061,0)
  gauge.lookAt(-.03,1.95,0)
  bike.add(gauge)
@@ -300,61 +393,154 @@ async function start(){
    gaugeTexture.needsUpdate=true
  }
  let spin=0
- function park(){
+ function park(dt=0){
    indicate(Math.round(speed*3.6))
-   const crown=clamp((Math.abs(offset(x))-(spanAt(center(x))?14:4.8))/1.5,0,1)*clamp((20-Math.abs(offset(x)))/1.5,0,1)*.034*(1-Math.abs(z)/2.75)
-   bike.position.set(x,2.674+lift+crown,z)
-   bike.rotation.set(steer*.10,dir===1?0:Math.PI,0,'YXZ')
-   wheels.forEach((w,i)=>{if(w)w.quaternion.copy(rest[i]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,-1),spin))})
+   // One coplanar running surface across both bridge types and all approaches.
+   bike.position.set(x-origin,ROAD+lift+.002,z)
+   bike.rotation.set(drive.roll,(dir===1?0:Math.PI)-drive.yaw,drive.dive,'YXZ')
+   wheels.forEach((w,i)=>{
+     w.position.copy(hubs[i])
+     w.position.y-=hubs[i].x*Math.sin(drive.dive)
+     w.quaternion.copy(rest[i]).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,-1),spin))
+   })
  }
- markers()
+ posts=markers()
+ pages.bind(posts.material)
+ dome.name='Sky'
+ $('cost').ontoggle=render
  park()
  function ui(message){if(message!==tip){tip=message;$('status').textContent=message}}
+ let transition=null,stopping=false
  function change(next){
+   if(transition && (next==='ride'||next==='walk'))return
+   if(next==='walk' && mode==='ride' && speed>.05){
+     stopping=true
+     keys.clear()
+     return
+   }
+   stopping=false
+   if(next===mode&&!controls.enabled)return
+   transition=null
    if(next==='ride'&&mode==='walk'&&Math.hypot(foot.x-x,foot.z-z)>2.8){
      ui('Walk closer or select Bike to return.')
      return
    }
+   if(__FIGURE__ && ((next==='ride'&&mode!=='ride')||(next==='walk'&&mode==='ride'))){
+     const fromFoot=mode==='walk'
+     const approach=fromFoot?(foot.z-z)*dir:-z*dir
+     let side=approach>0?1:-1
+     if(spanAt(center(x))&&Math.abs(offset(x))<15.2&&Math.abs(z+dir*side*.55)>2.33){
+       if(Math.abs(foot.x-x)<1.04){ui('Mount from the road side');return}
+       side=-side
+     }
+     const start=fromFoot?new T.Vector3((foot.x-x)*dir,foot.y-1.65-bike.position.y,approach):new T.Vector3(-.37,0,side*.55)
+     transition={side,mount:next==='ride',seconds:0,...approachBike(start,side)}
+   }
    keys.clear()
+   drive=fresh()
+   origin=roadOrigin(x)
    speed=steer=0
    park()
+   if(next!==mode){glance=tilt=0}
    mode=next
+   if(rider)rider.root.visible=false
+   if(mode==='ride'||mode==='walk')loadGuest()
    const orbit=next==='view'||next==='park'
+   if(orbit&&document.pointerLockElement===renderer.domElement)document.exitPointerLock()
    controls.enabled=orbit
    document.querySelector('section').hidden=orbit
    for(const id of ['view','park','ride','walk']) $(id).setAttribute('aria-pressed',String(id===next))
    $('turn').hidden=orbit
-   sun.target.position.set(next==='view'?0:x,0,0)
+   $('camera').hidden=orbit
+   $('rider').hidden=orbit||!__FIGURE__
    angle(!noon)
-   sun.position.x+=sun.target.position.x
    if(next==='view'){pose(0,!noon);ui('Drag to orbit · Choose Bike to inspect the Kestrel 450')}
    if(next==='park'){
-     camera.position.set(x+1.99*dir,3.59,z+2.56*dir)
+     camera.position.set(x-origin+1.99*dir,3.59,z+2.56*dir)
      camera.fov=Math.min(104,36/Math.min(1,camera.aspect*.93))
-     controls.target.set(x,3.31,z)
+     controls.target.set(x-origin,3.31,z)
      controls.update()
      ui('Kestrel 450 · Drag to orbit · Scroll to zoom')
    }
    if(next==='walk'){
      foot.set(x-1.05*dir,4.34,z+(z>0?-1:1))
      heading=dir===1?0:Math.PI
+     walkFacing=heading
      pitch=-.18
-     ui('WASD to walk · Drag to look · E to ride nearby')
+     ui('WASD to walk · Click to look · E to ride nearby')
    }
-   if(!orbit) camera.fov=next==='ride'?78:65
+   if(!orbit) camera.fov=follow?58:next==='ride'?cockpitView.fov:65
    camera.updateProjectionMatrix()
    render()
  }
+ function stageMount(dt){
+   const m=transition
+   if(!rider){
+     if(loading){ui('Preparing rider…');return true}
+     transition=null
+     return false
+   }
+   m.seconds+=dt
+   if(rider.root.parent!==bike)bike.add(rider.root)
+   rider.root.visible=true
+   arms(false)
+   const root=rider.root
+   const time=m.seconds-m.walk
+   if(time<0){
+     const progress=m.seconds/m.walk
+     m.step(root,progress)
+     rider.poseWalk({phase:progress*m.length*2*Math.PI/1.21,blend:T.MathUtils.smoothstep(progress,0,.18)*(1-T.MathUtils.smoothstep(progress,.74,1))})
+   }else{
+     const t=clamp(time/1.95,0,1)
+     root.position.set(0,0,0)
+     root.rotation.set(0,0,0)
+     rider.poseMount({t:m.mount?t:1-t,side:m.side})
+     if(t>=1){
+       if(!m.mount){
+         foot.set(x+dir*m.stop.x,bike.position.y+1.65,z+dir*m.stop.z)
+         walkBlend=stridePhase=0
+         heading=walkFacing=dir===1?0:Math.PI
+         ui('WASD to walk · Click to look · E to ride nearby')
+       }
+       transition=null
+       camera.fov=follow?58:m.mount?cockpitView.fov:65
+       camera.updateProjectionMatrix()
+       return false
+     }
+   }
+   // One unobstructed shot from the mounting side. Keep the camera outside
+   // the shoulder and the fuel tank until first-person visibility switches.
+   const distance=3.15/Math.min(1,camera.aspect*1.18)
+   const track=time<0 ? .5*(1-T.MathUtils.smoothstep(m.seconds/m.walk,.64,1)):0
+   const cx=bike.position.x+track*root.position.x*dir,cz=z+track*root.position.z*dir
+   camera.fov=45
+   camera.updateProjectionMatrix()
+   camera.position.set(cx+dir*distance*.53,bike.position.y+1.45,cz+dir*m.side*distance*.86)
+   camera.lookAt(cx-.19*dir,bike.position.y+.96,cz)
+   ui(m.mount?'Mounting…':'Dismounting…')
+   return true
+ }
  function turn(){
+   if(transition||stopping)return
    if(mode==='walk') heading+=Math.PI
-   if(mode==='ride'){dir*=-1;speed=steer=0;park()}
+   if(mode==='ride'){dir*=-1;drive=fresh();speed=steer=0;park()}
  }
  for(const k of ['ride','walk','view','park'])$(k).onclick=()=>change(k)
+ function viewToggle(){
+   if(controls.enabled)return
+   follow=!follow
+   $('rider').hidden=!__FIGURE__
+   if(follow)loadGuest()
+   $('camera').textContent=follow?'First person · C':'Follow · C'
+   camera.fov=follow?58:mode==='ride'?cockpitView.fov:65
+   camera.updateProjectionMatrix()
+ }
+ $('camera').onclick=viewToggle
  $('turn').onclick=turn
  $('day').onclick=()=>{
    noon=!noon
    $('day').setAttribute('aria-pressed',String(noon))
-   angle(!noon);sun.position.x+=sun.target.position.x;render()
+   angle(!noon);render()
  }
  $('rain').onclick=async()=>{
    $('rain').disabled=true
@@ -370,13 +556,37 @@ async function start(){
    finally{$('rain').disabled=false;$('rain').textContent='Runoff'}
  }
  const canvas=renderer.domElement
- canvas.onpointerdown=e=>{if(mode==='walk') canvas.setPointerCapture(e.pointerId)}
- canvas.onpointermove=e=>{
-   if(mode==='walk'&&canvas.hasPointerCapture(e.pointerId)){
-     heading+=.004*e.movementX
-     pitch=clamp(pitch-.004*e.movementY,-1.3,1.3)
+ const locked=()=>document.pointerLockElement===canvas
+ function lookBy(dx,dy){
+   if(mode==='walk'){
+     heading+=dx*.003
+     pitch=clamp(pitch-.003*dy,-1.3,1.3)
+   }else if(mode==='ride'){
+     glance=clamp(glance+dx*.003,-Math.PI,Math.PI)
+     tilt=clamp(tilt-dy*.003,-1,1.35)
    }
  }
+ canvas.onpointerdown=e=>{
+   if(!controls.enabled&&!locked()){
+     drag=0
+     canvas.setPointerCapture(e.pointerId)
+   }
+ }
+ canvas.onpointermove=e=>{
+   if(!locked()&&canvas.hasPointerCapture(e.pointerId)&&!controls.enabled){
+     drag+=Math.abs(e.movementX)+Math.abs(e.movementY)
+     lookBy(e.movementX,e.movementY)
+   }
+ }
+ canvas.onclick=e=>{
+   if(controls.enabled || locked() || drag>4 || e.pointerType==='touch')return
+   try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{/* Drag remains available. */}
+ }
+ document.addEventListener('mousemove',e=>{if(locked())lookBy(e.movementX,e.movementY)})
+ document.addEventListener('pointerlockchange',()=>{
+   if(!locked()){glance=tilt=0;keys.clear()}
+   if(mode==='walk')ui(locked()?'WASD walk · Esc release · E ride':'WASD walk · Click or drag to look · E ride')
+ })
  for(const b of document.querySelectorAll('[data-key]')){
    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)}
    b.onlostpointercapture=()=>keys.delete(b.dataset.key)
@@ -386,6 +596,8 @@ async function start(){
    keys.add(k)
    if(!e.repeat&&k==='e')change(mode==='ride'?'walk':'ride')
    if(!e.repeat&&k==='r')turn()
+   if(!e.repeat&&k==='c')viewToggle()
+   if(!e.repeat&&k==='f'){glance=tilt=0}
  })
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
  addEventListener('blur',()=>{keys.clear();speed=0})
@@ -393,44 +605,75 @@ async function start(){
  const look=new T.Vector3()
  function frame(time){
    requestAnimationFrame(frame)
-   const dt=Math.min(.08,(time-last)/1000)
+   const dt=Math.min(.1,Math.max(0,(time-last)/1000))
    last=time
    if(controls.enabled)return
-   const f=axis('w','s'),r=axis('d','a')
+   if(transition&&stageMount(dt)){render();return}
+   const f=stopping?-1:axis('w','s'),r=stopping?0:axis('d','a')
    if(mode==='ride'){
-     speed=clamp(speed+dt*(f>0?6:f<0?-11:-2.2),0,21)
-     const dx=dir*speed*dt
-     x=clamp(x+dx,-LIMIT,LIMIT)
-     steer=T.MathUtils.damp(steer,r*Math.min(1,speed/3),7,dt)
-     z=clamp(z+dir*steer*dt*Math.min(3,speed*.61),-2.07,2.07)
-     if(Math.abs(x)>=LIMIT)speed=0
-     spin+=Math.abs(dx)/.315
-     park()
-     camera.position.set(x-.24*dir,bike.position.y+1.425,z)
-     camera.lookAt(x+dir*5,2.79,z+dir*steer*.35)
-     ui(Math.abs(x)>=LIMIT?'Road ends here · R to turn around':Math.round(speed*3.6)+' km/h · W accelerate · S brake · A/D steer · E dismount')
+     const step=advance(drive,dt,f,r,z*dir)
+     x+=dir*step.dx
+     origin=roadOrigin(x)
+     z=dir*step.z
+     speed=drive.speed
+     travel+=step.distance
+     spin=(spin+step.distance/.315)%(2*Math.PI)
+     park(dt)
+     if(stopping && speed<=.05){change('walk');return}
+     const u=dir*Math.cos(drive.yaw),v=dir*Math.sin(drive.yaw)
+     const bx=x-origin
+     if(follow){
+       const back=4.15
+       const a=drive.yaw+glance, elevation=clamp(.235-tilt,-.075,1.2)
+       camera.position.set(bx-dir*Math.cos(a)*back*Math.cos(elevation),bike.position.y+1.12+back*Math.sin(elevation),z-dir*Math.sin(a)*back*Math.cos(elevation))
+       camera.lookAt(bx+u*.68,bike.position.y+1.12,z+v*.68)
+     }else{
+       const {back,height,down}=cockpitView
+       const sway=Math.sin(drive.roll)*1.18
+       camera.position.set(bx-u*back-v*sway,bike.position.y+height,z-v*back+u*sway)
+       const a=drive.yaw+glance, elevation=tilt-down
+       camera.lookAt(look.set(dir*Math.cos(a),Math.tan(elevation),dir*Math.sin(a)).add(camera.position))
+     }
+     camera.rotateZ(-drive.roll*(follow ? .085 : .33))
+     ui(stopping?'Braking to dismount…':Math.round(speed*3.6)+' km/h · Gear '+(drive.gear+1)+' · '+Math.round(revs(speed,drive.gear)/100)*100+' rpm · '+(travel/1000).toFixed(2)+' km · '+(locked()?'F centre · Esc release':'Click to look')+' · E dismount')
    }else{
-     const stride=dt*3.4/Math.max(1,Math.hypot(f,r))
+     const stride=dt*1.74/Math.max(1,Math.hypot(f,r))
      const u=Math.cos(heading),v=Math.sin(heading)
-     let nx=clamp(foot.x+stride*(u*f-v*r),-LIMIT-1,LIMIT+1)
+     let nx=foot.x+stride*(u*f-v*r)
      const edge=spanAt(center(nx))&&Math.abs(offset(nx))<14.8?2.33:14
      if(Math.abs(foot.z)>edge)nx=foot.x
      const nz=clamp(foot.z+stride*(v*f+u*r),-Math.max(edge,Math.abs(foot.z)),Math.max(edge,Math.abs(foot.z)))
+     const oldX=foot.x,oldZ=foot.z
      if((f||r)&&!(Math.abs(nx-x)<1.04&&Math.abs(nz-z)<.5)){
        let y=2.69
        if(Math.abs(nz)>2.70){
-         ray.ray.origin.set(nx,foot.y-1.1,nz)
+         ray.ray.origin.set(nx-origin,foot.y-1.1,nz)
          ray.far=1.26
-         const hit=ray.intersectObject(land.children[center(nx)+17].getObjectByName("fans"),true)[0]
+         const hit=ray.intersectObject(land.userData.tiles[center(nx-origin)+17].getObjectByName("fans"),true)[0]
          y=hit?hit.point.y:NaN
        }
        if(Math.abs(y+1.65-foot.y)<.56) foot.set(nx,y+1.65,nz)
      }
-     camera.position.copy(foot)
-     camera.lookAt(look.set(u,Math.tan(pitch),v).add(foot))
+     const moved=Math.hypot(foot.x-oldX,foot.z-oldZ)
+     walkFacing=facing(walkFacing,foot.x-oldX,foot.z-oldZ,dt)
+     stridePhase+=moved*2*Math.PI/1.21
+     walkBlend=T.MathUtils.damp(walkBlend,moved>0?1:0,10,dt)
+     origin=roadOrigin(foot.x)
+     bike.position.x=x-origin
+     const fx=foot.x-origin
+     const bob=walkBlend*Math.sin(2*stridePhase)*.026
+     const sway=walkBlend*Math.sin(stridePhase)*.033
+     if(follow){
+       const distance=3.4*Math.cos(pitch)
+       camera.position.set(fx-u*distance,foot.y+.3-2.5*Math.sin(pitch),foot.z-v*distance)
+       camera.lookAt(fx+u*.5,foot.y-.49,foot.z+v*.5)
+     }else{
+       camera.position.set(fx-v*sway,foot.y+bob,foot.z+u*sway)
+       camera.lookAt(look.set(u,Math.tan(pitch),v).add(camera.position))
+       camera.rotateZ(-sway*.27)
+     }
    }
-   const offset=camera.position.x-sun.target.position.x
-   if(Math.abs(offset)>5){sun.target.position.x+=offset;sun.position.x+=offset}
+   showRider()
    render()
  }
  change('view')
