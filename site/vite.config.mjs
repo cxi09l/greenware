@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { gzipModel } from './scripts/transfer.mjs'
 import { variant, released } from './scripts/variant.mjs'
-import { enrichHomeHtml, generateStaticAssets } from './scripts/site-pages.mjs'
+import { enrichHomeHtml, generateStaticAssets, waiting } from './scripts/site-pages.mjs'
 
 import { checkedWorkshops, workshopMode } from './scripts/workshops.mjs'
 const workshops = workshopMode()
@@ -31,11 +31,11 @@ const reel = film && {
   portrait: reviewed(film.portrait, 'tall'),
   seconds: film.landscape.frames / 24,
 }
-const models = ['tides', 'aurelian', 'sparse', 'dock', 'vault', ...(mode.figure ? ['figure'] : [])]
+const models = ['tides', 'aurelian', 'sparse', 'dock', 'vault', 'saltline', 'redline', 'afterglow', ...(workshops ? ['wash', 'runoff'] : []), ...(mode.figure ? ['figure'] : [])]
 const covers = [
   'tides-800', 'tides-1600', 'tides-2304', 'aurelian-800', 'aurelian-1600',
   ...(mode.figure ? ['bane-800', 'bane-1600'] : []),
-  'clock-960', 'pump-960', 'gate-960', 'port-960',
+  'clock-960', 'pump-960', 'gate-960', 'port-960', 'saltline-800', 'saltline-1600',
 ]
 
 function collectEntryCss(bundle, entryChunk) {
@@ -81,6 +81,7 @@ function buildHeaders(indexable) {
 export default defineConfig({
   define: {
     __RELEASED__: JSON.stringify(mode.released),
+    __WAITING__: JSON.stringify(waiting),
     __FILM__: JSON.stringify(reel),
     __STUDIES__: JSON.stringify(localStudies || workshops),
     __WORKSHOPS_URL__: JSON.stringify(workshops ? '/library/workshops.json' : '/library/studies.json'),
@@ -89,7 +90,8 @@ export default defineConfig({
   server: { host: '127.0.0.1' },
   preview: { host: '127.0.0.1' },
   build: {
-    outDir: 'build',
+    outDir: process.env.GREENWARE_SITE_BUILD ?? 'build',
+    emptyOutDir: true,
     copyPublicDir: false,
     sourcemap: false,
     assetsInlineLimit: 0,
@@ -97,7 +99,9 @@ export default defineConfig({
       input: {
         index: 'index.html',
         ...(localStudies || workshops ? { dove: 'dove/index.html' } : {}),
+        saltline: 'saltline/index.html',
         explorer: 'examples/index.html',
+        gallery: 'gallery/index.html',
         code: 'src/code.ts',
       },
     },
@@ -106,7 +110,7 @@ export default defineConfig({
     {
       name: 'greenware-pages',
       transformIndexHtml(html, ctx) {
-        if (/^\/(examples|dove)\//.test(ctx.path)) return html
+        if (/^\/(examples|gallery|saltline|dove)\//.test(ctx.path)) return html
         return enrichHomeHtml(html, mode)
       },
       configureServer(server) {

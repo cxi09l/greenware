@@ -130,7 +130,13 @@ def check(browser, url, out, mobile):
             assert find("#inspect-feature").get_attribute('href')=='/dove/'
             find("#cover").evaluate("img=>img.decode()")
             find('[data-next="-1"]').click()
+        assert find("#name").inner_text()=="Saltline"
+        assert find("#inspect-feature").get_attribute('href')=='/saltline/'
+        find("#cover").evaluate("img=>img.decode()")
+        find('[data-next="-1"]').click()
         assert find("#name").inner_text()=="Gallery of Tides"
+        find('[data-next="1"]').click()
+        assert find("#name").inner_text()=="Saltline"
         find('[data-next="1"]').click()
         if (SITE/"build/library/workshops.json").is_file():
             assert find("#name").inner_text()=="Dove Wash"
@@ -155,7 +161,8 @@ def check(browser, url, out, mobile):
                                 else f"python -m pip install ./wheels/greenware-{version}-py3-none-any.whl")
         snap("01-install")
         page.keyboard.press("Escape")
-        find(".intro a[href='#gallery']").click()
+        assert find(".intro a[href='/gallery/']").count()==1
+        find("#gallery").scroll_into_view_if_needed()
         find('[data-filter="scenes"]').click()
         find(".entry img").first.evaluate("img=>img.decode()")
         row("cards")
@@ -193,13 +200,13 @@ def check(browser, url, out, mobile):
 
         def check_group(tag):
             expected = sorted(row['id'] for row in inventory if tag in row['tags'])
-            actual = find('#entries [data-copy-example]').evaluate_all(
-                "els => els.map(e => e.dataset.copyExample)")
+            actual = find('#entries [data-example]').evaluate_all(
+                "els => els.map(e => e.dataset.example)")
             assert sorted(actual) == expected, (tag, actual)
             return actual
 
-        assert len(check_group('showcase')) == 4
-        assert find('#entries img').count()==4
+        assert len(check_group('showcase')) == 7
+        assert find('#entries img').count()==5
         find('#entries img').last.evaluate('img=>img.decode()')
         snap("04-showcase")
         find('#library input').fill("Bane")
@@ -215,11 +222,11 @@ def check(browser, url, out, mobile):
         find('#library input').fill("")
         find('#categories button').nth(1).click()
         lessons = check_group('technique')
-        assert len(lessons) == 10 and 'example:frostwater/pioneer' in lessons
+        assert len(lessons) == 11 and 'example:frostwater/pioneer' in lessons
         find('#categories button').nth(2).click()
         pieces = check_group('component')
-        assert len(pieces) == 56 and 'example:frostwater/pioneer' not in pieces
-        assert len(lessons) + len(pieces) == 66
+        assert len(pieces) == 94 and 'example:frostwater/pioneer' not in pieces
+        assert len(lessons) + len(pieces) == 105
         find('#library input').fill("lion")
         find('#entries summary').first.click()
         assert "example:gallery/lion" in find('#entries').inner_text()

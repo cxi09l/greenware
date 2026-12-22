@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, Box3, Color, DirectionalLight, HemisphereLight, Material, Mesh,
+  ACESFilmicToneMapping, AnimationMixer, Box3, Color, DirectionalLight, HemisphereLight, Material, Mesh,
   MeshStandardMaterial, PerspectiveCamera, PMREMGenerator, Scene, Vector3, WebGLRenderer
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -10,8 +10,9 @@ import { disposeTree } from './graphics'
 import { modelBytes } from './model-bytes'
 import { pick } from './ui'
 
-export type ModelView = { toggle():void, reset():void, fit():void, dispose():void }
+export type ModelView = { moves:string, play(on:boolean):void, toggle():void, reset():void, fit():void, dispose():void }
 const shots:Record<string,number[]> = {
+  'saltline/saltline.scene.gw.py':[3.18,2.4,6.18,.95,1.66,-.49,40],
   'dove/dove.scene.gw.py':[3.65,2.38,15.48,-3.49,2.97,5.35,46],
   'lakeside/lakeside.scene.gw.py':[2.6,6,15,3.88,3.03,1.8,32],
   'market/market.scene.gw.py':[0,3.55,8.9,0,1.97,-.1,41],
@@ -95,6 +96,8 @@ export async function openModel(media:{model:string|string[],part:string},path:s
   function frame(initial:boolean){
     const shot=initial&&shots[path]
     camera.near=radius/2000
+    // Some scenes are pictured from inside, with walls close by.
+    if(shot) camera.near=Math.min(camera.near,Math.hypot(shot[0]-shot[3],shot[1]-shot[4],shot[2]-shot[5])/50)
     camera.far=radius*160
     camera.fov=shot?shot[6]:36
     if (shot){
@@ -112,7 +115,25 @@ export async function openModel(media:{model:string|string[],part:string},path:s
   controls.addEventListener('change',draw)
   const observer=new ResizeObserver(resize)
   resize();frame(true);observer.observe(canvas)
+  const mixer=new AnimationMixer(root), clip=media.part?undefined:loaded.animations[0]
+  let before=0
+  function step(now:number){
+    mixer.update(before?Math.min(.05,(now-before)/1000):0)
+    before=now
+    draw()
+  }
+  // A moving figure leaves the bounds it was measured in.
+  if(clip) for(const o of meshes) o.frustumCulled=false
   return {
+    // A joint test holds the rest pose for its first seconds, so say what it is.
+    moves:!clip?'':clip.name==='test'?'Play joint test':'Play motion',
+    play(on){
+      before=0
+      if(on) mixer.clipAction(clip!).play()
+      else mixer.stopAllAction()
+      renderer.setAnimationLoop(on?step:null)
+      if(!on) draw()
+    },
     fit:()=>frame(false), reset:()=>frame(true),
     toggle(){
       wire=!wire
@@ -123,6 +144,8 @@ export async function openModel(media:{model:string|string[],part:string},path:s
       draw()
     },
     dispose(){
+      renderer.setAnimationLoop(null)
+      mixer.stopAllAction()
       observer.disconnect()
       controls.dispose()
       disposeTree(root)

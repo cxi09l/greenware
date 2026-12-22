@@ -5,6 +5,7 @@ import { downloads } from './files'
 import { enginesPanel } from './handover'
 import { pick, copy, notify } from './ui'
 import { icon, setIcons } from './icons'
+import { pages, play } from './collections'
 import { works, ids, shotURL, number, mb, type Key } from './works'
 import sparse from './data/sparse.model.json'
 
@@ -21,27 +22,37 @@ const hero = pick<HTMLButtonElement>('.hero-art .art')
 const cover = pick<HTMLImageElement>('#cover')
 const name = pick<HTMLButtonElement>('#name')
 declare const __STUDIES__: boolean, __WORKSHOPS_URL__: string
-const featuredCount=ids.length+Number(__STUDIES__)
-const washSource='/examples/#item/local%3Adove%2Fdove'
-let washCover=''
+type Page = { key: string, title: string, type: string, action: string, alt: string, caption: string, license: string, source: string, cover: string, srcset: string }
+/** Scenes with a page of their own. They follow the ones that open in the viewer here. */
+const hosted: Page[] = [{
+  key: 'saltline', title: 'Saltline', type: 'Seaside town', action: 'Play', alt: 'Two fighters in a sunlit street that runs down to a harbour',
+  caption: 'Walk, run and spar through a hillside town above a working harbour.', license: 'CC0-1.0 art · Apache-2.0 code',
+  source: '/gallery/?code#item/example%3Asaltline',
+  cover: '/stills/saltline-1600.webp', srcset: '/stills/saltline-800.webp 800w, /stills/saltline-1600.webp 1600w',
+}, ...(__STUDIES__ ? [{
+  key: 'dove', title: 'Dove Wash', type: 'Desert road', action: 'Ride', alt: 'A crossing under Joshua trees at sunset',
+  caption: 'Ride across the steel truss or explore the wash on foot.', license: 'CC0-1.0 art · Apache-2.0 code',
+  source: '/gallery/?code#item/example%3Adove', cover: '', srcset: '',
+}] : [])]
+const featuredCount = ids.length + hosted.length
 let featured = 0
 pick('#counter').textContent = [1, featuredCount].map(n => String(n).padStart(2,'0')).join(' / ')
 function rotate(direction: number) {
   featured = (featured + direction + featuredCount) % featuredCount
   const key = ids[featured]
-  const wash=featured===ids.length
-  const work = wash ? {alt:'A crossing under Joshua trees at sunset', title:'Dove Wash',type:'Desert road',fanArt:false,codePath:washSource}:works[key]
+  const own = hosted[featured - ids.length]
+  const work = own ? { ...own, fanArt: false, codePath: own.source } : works[key]
   const widths = key === 'tides' ? [800,1600,2304] : [800,1600]
-  cover.dataset.name = wash ? 'dove' : key
-  cover.srcset = wash ? '' : widths.map(w => `/stills/${key}-${w}.webp ${w}w`).join(', ')
-  cover.src = wash ? washCover : `/stills/${key}-1600.webp`
+  cover.dataset.name = own ? own.key : key
+  cover.srcset = own ? own.srcset : widths.map(w => `/stills/${key}-${w}.webp ${w}w`).join(', ')
+  cover.src = own ? own.cover : `/stills/${key}-1600.webp`
   cover.alt = work.alt
-  hero.dataset.open = name.dataset.open = wash ? "dove" : key
-  hero.setAttribute('aria-label', 'Explore ' + work.title + ' in 3D')
+  hero.dataset.open = name.dataset.open = own ? own.key : key
+  hero.setAttribute('aria-label', own ? 'Open ' + own.title : 'Explore ' + work.title + ' in 3D')
   name.textContent = work.title
-  pick('#inspect-feature').setAttribute('href', wash ? '/dove/' : shotURL(key))
-  pick('#inspect-feature span').textContent = 'Inspect ' + work.title
-  pick('#feature-code').setAttribute('href', wash ? washSource : work.codePath + '#parts')
+  pick('#inspect-feature').setAttribute('href', own ? play(own.key) : shotURL(key))
+  pick('#inspect-feature span').textContent = own ? own.action + ' ' + own.title : 'Inspect ' + work.title
+  pick('#feature-code').setAttribute('href', own ? own.source : work.codePath + '#parts')
   pick('#feature-code span').textContent = work.fanArt ? 'Vault code' : 'Read code'
   pick('#hero-fanart').hidden = !work.fanArt
   pick('#type').textContent = work.type
@@ -67,7 +78,7 @@ hero.onkeydown = e => {
 }
 cover.draggable = false
 for (const b of [hero,name]) b.onclick = e => {
-  if (b !== hero || !swiped || e.detail === 0) location.href = b.dataset.open==='dove'?'/dove/':shotURL(b.dataset.open as Key)
+  if (b !== hero || !swiped || e.detail === 0) location.href = pages.includes(b.dataset.open!) ? play(b.dataset.open!) : shotURL(b.dataset.open as Key)
   swiped = false
 }
 
@@ -96,8 +107,8 @@ function show(filter = 'all') {
     const [picture, text] = scene ? places[k] : model ? details[k] : [k+'-800', w.caption]
     const url = shotURL(k, scene ? 'play' : 'inspect', model ? w.close : '')
     const action = scene ? w.action : 'Inspect'
-    const codePath = scene && k === 'aurelian' ? '/code/berth/' : w.codePath
-    const codeLabel = scene && k === 'aurelian' ? 'Dock code' : w.codeLabel
+    // The flight shows two workshops: the ship and its dock.
+    const code = scene && k === 'aurelian' ? [[w.codePath, 'Ship code'], ['/code/berth/', 'Dock code']] : [[w.codePath, w.codeLabel]]
     return `<article class="entry">
       <a href="${url}" aria-label="${action} ${scene ? w.place : w.title}">
         <div class="picture">
@@ -110,23 +121,23 @@ function show(filter = 'all') {
       <p class="license-note${w.fanArt ? ' fanart' : ''}">${w.licenseLabel}</p>
       <div class="entry-meta">
         <a class="text-link" href="${url}">${scene ? w.action : 'View in 3D'} ${icon('arrow')}</a>
-        <a class="text-link" href="${codePath}">${codeLabel} ${icon('up')}</a>
+        ${code.map(([path, label]) => `<a class="text-link" href="${path}">${label} ${icon('up')}</a>`).join('\n        ')}
         <button class="text-link" data-files="${k}" aria-label="Download ${w.title} files">GLB ${icon('down')}</button>
       </div>
     </article>`
   }).join('')
-  if(washCover && filter!=='models') pick('#collection').insertAdjacentHTML('beforeend',`
-    <article class="entry"><a href="/dove/">
-      <div class="picture"><img src="${washCover}" alt="" width="800" height="564" loading="lazy">
-      <span class="chip">Desert road</span></div><h3>Dove Wash ${icon('up')}</h3></a>
-      <p>Ride across the steel truss or explore the wash on foot.</p>
-      <p class="license-note">Greenware workshop</p>
-      <div class="entry-meta"><a class="text-link" href="/dove/">Ride ${icon('arrow')}</a>
-      <a class="text-link" href="${washSource}">Inspect setting ${icon('up')}</a></div></article>`)
+  if (filter !== 'models') pick('#collection').insertAdjacentHTML('beforeend', hosted.filter(w => w.cover).map(w => `
+    <article class="entry"><a href="${play(w.key)}">
+      <div class="picture"><img src="${w.srcset ? `/stills/${w.key}-800.webp` : w.cover}" alt="" width="800" height="564" loading="lazy">
+      <span class="chip">${w.type}</span></div><h3>${w.title} ${icon('up')}</h3></a>
+      <p>${w.caption}</p>
+      <p class="license-note">${w.license}</p>
+      <div class="entry-meta"><a class="text-link" href="${play(w.key)}">${w.action} ${icon('arrow')}</a>
+      <a class="text-link" href="${w.source}">Code ${icon('up')}</a></div></article>`).join(''))
 }
 if(__STUDIES__) void fetch(__WORKSHOPS_URL__).then(r=>r.json()).then(({media})=>{
-  washCover=media['local:dove/dove'].poster
-  if(featured===ids.length) rotate(0)
+  hosted.find(w=>w.key==='dove')!.cover=media['local:dove/dove'].poster
+  if(hosted[featured-ids.length]?.key==='dove') rotate(0)
   show([...filters].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.filter)
 })
 filters.forEach(b => b.onclick = () => show(b.dataset.filter))

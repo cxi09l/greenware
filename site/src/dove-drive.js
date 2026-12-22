@@ -14,8 +14,8 @@ export function advance(v,seconds,drive,turn,position) {
   const steps=Math.ceil(seconds*120)
   for(let j=0;j<steps;j++) {
     const dt=seconds/steps
-    v.throttle=damp(v.throttle,drive>0?1:0,drive>0?6:16,dt)
-    v.brake=damp(v.brake,drive<0?1:0,12,dt)
+    v.throttle=damp(v.throttle,Math.max(0,drive),drive>0?6:16,dt)
+    v.brake=damp(v.brake,Math.max(0,-drive),12,dt)
     v.shift=Math.max(0,v.shift-dt)
     const rpm=revs(v.speed,v.gear)
     if(v.shift===0 && rpm>9450 && v.gear<5){v.gear++;v.shift=.105}
@@ -33,7 +33,7 @@ export function advance(v,seconds,drive,turn,position) {
     // the bike never commands an opposite bank when the rider lets go.
     const pace=(start+v.speed)*.5
     const limit=Math.min(.42,3.35/Math.max(1,pace))
-    const edge=turn===0?1:clamp((2.09-turn*z)/1.02,0,1)
+    const edge=turn===0?1:clamp((2.09-Math.sign(turn)*z)/1.02,0,1)
     const input=turn*edge*Math.min(1,pace/3)
     v.steering=damp(v.steering,input,turn?6.4:12,dt)
     const aim=v.steering*limit

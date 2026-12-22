@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { displaySources, spaced } from './sources.mjs'
 
 const [bundles, posters] = process.argv.slice(2)
 if (!bundles || !posters) throw Error('Provide the bundle root and poster folder')
@@ -21,6 +22,8 @@ function stage(path, ext) {
 }
 for (const row of index) {
   const [folder, leaf] = row.entry.split('/')
+  // Dove Wash comes with the reviewed workshops and Saltline from stage-saltline.mjs, which runs after this.
+  if (folder === 'dove' || folder === 'saltline') continue
   const name = leaf.split('.')[0]
   const scene = row.tags.includes('scene')
   const component = row.tags.includes('component')
@@ -39,17 +42,5 @@ for (const row of index) {
 writeFileSync(join(output,'index.json'),JSON.stringify(entries,null,2)+'\n')
 console.log('Staged',Object.keys(entries).length,'examples')
 
-
-const {workshops} = JSON.parse(readFileSync('../examples/index.json','utf8'))
-const sources = {}
-for (const [folder, names] of Object.entries(workshops)) {
-  for (const name of names.filter(n=>n.endsWith('.py'))) {
-    if (!/^[\w-]+$/.test(folder) || !/^[\w.-]+\.py$/.test(name)) throw Error('Invalid program path')
-    sources[folder+'/'+name]=readFileSync(join('../examples',folder,name),'utf8').replaceAll('\r\n','\n')
-    // In the display copy only, make Python's matrix products legible as operators.
-    if(folder==='pumpvault' && name==='workshop.py'){
-      sources[folder+'/'+name]=sources[folder+'/'+name].replace(/(parent\.matrix|\b[prn])@(?=self\.matrix|self\.origin|np\.stack)/g,'$1 @ ')
-    }
-  }
-}
-writeFileSync(join(output,'sources.json'),JSON.stringify(sources))
+const sources = Object.entries(displaySources()).map(([path, text]) => [path, spaced(path, text)])
+writeFileSync(join(output,'sources.json'),JSON.stringify(Object.fromEntries(sources)))

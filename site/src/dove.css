@@ -20,3 +20,46 @@ button[aria-pressed=true],button:active{color:#30201b;background:#f9ca8f}
 #cost :is(td,th):first-child{text-align:left;padding-left:0}
 #cost tbody tr:first-child{color:#f9ca8f;font-weight:bold}
 @media(max-width:800px){#cost{top:117px;right:8px;font-size:11px}}
+
+/* Touch play. Thumbs rest in the lower corners, so everything else keeps clear of them. */
+#menu,#touch{display:none}
+.touch{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.touch section,.touch:not(.menu) #cost{display:none}
+/* A blur over a moving scene is redrawn every frame. */
+.touch :is(header,nav,#status){backdrop-filter:none}
+.touch header{top:calc(8px + env(safe-area-inset-top))}
+.touch #status{top:calc(60px + env(safe-area-inset-top))}
+.touch nav{bottom:calc(14px + env(safe-area-inset-bottom))}
+.touch.playing nav{display:none}
+.touch.playing.menu nav{display:flex;bottom:auto;top:calc(104px + env(safe-area-inset-top));z-index:2}
+.touch.menu #cost{top:auto;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2}
+.touch.playing #menu{display:block;position:fixed;top:calc(104px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));background:#101517b8;border:1px solid #ffffff3b;z-index:1}
+.touch.playing.menu #menu{top:auto;bottom:calc(76px + env(safe-area-inset-bottom));z-index:3}
+.touch.menu #touch{visibility:hidden}
+.touch #touch:not([hidden]){display:block}
+#touch>*{position:fixed;touch-action:none}
+#stick{left:0;bottom:0;width:48vw;height:min(46vh,340px)}
+#stick i{position:absolute;box-sizing:border-box;left:calc(26px + env(safe-area-inset-left));bottom:calc(38px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:62px;border:1.5px solid #ffffff70;background:#1015174d;display:grid;place-items:center;opacity:.75}
+#stick b{width:54px;height:54px;border-radius:50%;background:#f9ca8fd9;box-shadow:0 1px 8px #0006}
+#stick.held i{opacity:1}
+#touch[data-mode=ride] #stick i{height:72px;bottom:calc(64px + env(safe-area-inset-bottom))}
+#touch button{background:#101517a6;border:1.5px solid #ffffff5c;font-size:14px;right:calc(20px + env(safe-area-inset-right));backdrop-filter:none}
+#gas,#brake{bottom:calc(38px + env(safe-area-inset-bottom));width:82px;border-radius:24px;padding:0}
+#touch #gas{height:132px}
+#touch #brake{height:98px;right:calc(114px + env(safe-area-inset-right))}
+#touch #act{bottom:calc(190px + env(safe-area-inset-bottom));min-height:50px;min-width:82px}
+#touch #swap{bottom:calc(252px + env(safe-area-inset-bottom));min-height:50px;min-width:82px}
+#touch[data-mode=walk] :is(#gas,#brake){display:none}
+#touch[data-mode=walk] #act{bottom:calc(60px + env(safe-area-inset-bottom));min-height:64px;min-width:92px}
+#touch[data-mode=walk] #swap{bottom:calc(138px + env(safe-area-inset-bottom))}
+#touch button.held{color:#30201b;background:#f9ca8f}
+@media(max-height:480px){
+ .touch header{left:calc(12px + env(safe-area-inset-left));transform:none}
+ .touch #status{top:12px;left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;max-width:44vw}
+ .touch.playing #menu,.touch.playing.menu nav{top:62px}
+ #stick{height:70vh}
+ #touch #act{bottom:calc(38px + env(safe-area-inset-bottom));right:calc(210px + env(safe-area-inset-right))}
+ #touch #swap{bottom:calc(98px + env(safe-area-inset-bottom));right:calc(210px + env(safe-area-inset-right))}
+ #touch[data-mode=walk] #act{bottom:calc(38px + env(safe-area-inset-bottom));right:calc(20px + env(safe-area-inset-right))}
+ #touch[data-mode=walk] #swap{bottom:calc(116px + env(safe-area-inset-bottom));right:calc(20px + env(safe-area-inset-right))}
+}

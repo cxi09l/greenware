@@ -217,3 +217,59 @@ test('Mount approaches stay outside the wheels from either end of the bike',()=>
     assert.ok(root.position.distanceTo(route.stop)<1e-6 && Math.abs(root.rotation.y)<1e-6)
   }
 })
+
+import {stickValue} from '../src/dove-touch.js'
+test('The stick rests under a still thumb, steers finely and reaches full travel in every direction',()=>{
+  assert.deepEqual(stickValue(3,-3),{x:0,y:0})
+  assert.deepEqual(stickValue(0,0),{x:0,y:0})
+  const up=stickValue(0,-60), across=stickValue(200,200)
+  assert.ok(Math.abs(up.y-1)<1e-9 && Math.abs(up.x)<1e-9)
+  assert.ok(Math.abs(Math.hypot(across.x,across.y)-1)<1e-9 && across.x>0 && across.y<0)
+  const half=stickValue(26,40,true)
+  assert.ok(half.x>.2 && half.x<.5 && half.y===0)
+  assert.equal(stickValue(-90,0,true).x,-1)
+})
+
+import {pacer} from '../src/dove-pace.js'
+test('A phone draws fewer pixels when it falls behind and more once it keeps up',()=>{
+  const run=(p,ms,n)=>{for(let i=0;i<n;i++)p.frame(ms(p.ratio))}
+  // Frame time that follows the pixel count settles at a ratio it can hold.
+  const slow=pacer(3)
+  run(slow,r=>12+7*r*r/2,2000)
+  assert.ok(slow.ratio>=1 && slow.ratio<=1.25)
+  const settled=slow.ratio
+  run(slow,r=>12+7*r*r/2,2000)
+  assert.equal(slow.ratio,settled)
+  const fast=pacer(3)
+  run(fast,()=>16.7,3000)
+  assert.equal(fast.ratio,2)
+  // Low power mode holds 30 frames a second whatever is drawn. Keep the picture sharp.
+  const saver=pacer(3), start=saver.ratio
+  run(saver,()=>33.3,2000)
+  assert.equal(saver.ratio,start)
+  assert.equal(pacer(1).ratio,1)
+})
+
+test('Partial throttle and steering give a gentler ride than full input',()=>{
+  const go=(gas,turn)=>{const v=fresh();const {z}=advance(v,4,gas,turn,0);return {v,z}}
+  assert.ok(go(.4,0).v.speed<go(1,0).v.speed*.8)
+  assert.ok(go(1,.3).v.roll<go(1,1).v.roll && go(1,.3).v.roll>0)
+  for(const turn of [-1,-.3,.3,1])assert.ok(Math.abs(advance(fresh(),20,1,turn,0).z)<=2.09)
+})
+
+import {thinLeaves} from '../src/dove-batches.js'
+test('Distant trees on a phone keep whole leaves and nearby trees keep them all',()=>{
+  assert.equal(tierFor('Joshua',5,true),0)
+  assert.equal(tierFor('Joshua',20,true),1)
+  assert.equal(tierFor('Joshua',60,true),2)
+  const g=new T.BufferGeometry(), at=[], index=[]
+  for(let i=0;i<30;i++){at.push(i,0,0,i+.1,0,0,i,1,0,i+.1,1,0);index.push(4*i,4*i+1,4*i+2,4*i+1,4*i+3,4*i+2)}
+  g.setAttribute('position',new T.Float32BufferAttribute(at,3))
+  g.setIndex(index)
+  const thin=thinLeaves(g,3)
+  assert.equal(thin.index.count,60)
+  assert.equal(thinLeaves(g,3),thin)
+  assert.equal(g.attributes.position.getX(1),Math.fround(.1))
+  const p=thin.attributes.position
+  assert.ok(p.getX(1)-p.getX(0)>.15 && p.getY(2)-p.getY(0)>1.5)
+})

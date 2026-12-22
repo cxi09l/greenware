@@ -23,7 +23,7 @@ export function pageCamera(direction) {
 }
 
 export function roadShadows(renderer) {
-  const width = Math.min(renderer.capabilities.maxTextureSize, innerWidth<700 ? 4096 : 8192)
+  const width = Math.min(renderer.capabilities.maxTextureSize, Math.min(innerWidth,innerHeight)<700 ? 4096 : 8192)
   const height = width/4
   const depth = new T.DepthTexture(width,height,T.UnsignedIntType)
   depth.compareFunction = T.LessEqualCompare
