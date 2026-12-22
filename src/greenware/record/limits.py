@@ -55,8 +55,7 @@ AUTHOR_LIMITS = {
     "program_bytes": ("bytes", "size of one program file"),
     "mesh_vertices": ("vertices", "vertices in one mesh() part"),
     "mesh_triangles": ("triangles", "triangles in one mesh() part"),
-    "part_triangles": ("triangles", "triangles one drawn round part or sweep may have, worked out "
-                                    "from its arguments before it is drawn"),
+    "part_triangles": ("triangles", "triangles one drawn round part or sweep may have, checked before drawing"),
     "outline_points": ("points", "points in one outline, sweep path or revolve profile"),
     "round_sides": ("sides", "sides, rings or segments asked of one round part (cylinder, stem, sphere, ellipsoid, "
                              "capsule, revolve)"),
@@ -69,7 +68,7 @@ AUTHOR_LIMITS = {
     "skin": ("calls", "skin() calls per asset", "pass a list of groups that share one weighting rule"),
     "inside": ("calls", "inside() checks per asset", "pass a list of groups for a single fit check"),
     "hull_points": ("corners", "corners of a hull collision shape",
-                    "a larger hull is reduced to this many, and refused if the reduced hull would stand out more than "
+                    "a larger hull is reduced to this many, and refused if that stands out more than "
                     "{growth_mm:g} mm for each metre of the group's longest side (never less than {least_mm:g} mm)"),
     "texture_dim": ("pixels", "width or height of one embedded texture"),
     "texture_bytes": ("bytes", "size of one embedded PNG texture"),
@@ -80,8 +79,7 @@ AUTHOR_LIMITS = {
     "scene_placements": ("placements", "placements in one scene"),
     "edit_replacements": ("replacements", "replacements in one edit"),
     "source_lines": ("lines", "lines one source answer shows around find or line"),
-    "source_chars": ("characters", "characters one source answer shows; with no find and no line, the whole program "
-                                   "up to this size"),
+    "source_chars": ("characters", "characters one source answer shows; a whole program if it fits"),
 }
 
 
@@ -90,9 +88,9 @@ def author_limits() -> dict[str, str]:
     first the program's time limit, as program_seconds."""
     from greenware.run.native import TIMEOUT_S
 
-    rows = {"program_seconds": f"time one program may run: at most {TIMEOUT_S} s; a program still running then is stopped and "
-                      "the build refused (PROGRAM_TIMEOUT). Each asset a scene places is run with this time of its own. Drawing the "
-                      "parts whose colours or values come from a function, at each level, and calling it, count within it"}
+    rows = {"program_seconds": f"time one program may run: at most {TIMEOUT_S} s, then it is stopped and the build refused "
+                               "(PROGRAM_TIMEOUT). Each asset a scene places has this time of its own. Drawing parts "
+                               "coloured by a function counts, at each level"}
     for key, (unit, words, *note) in AUTHOR_LIMITS.items():
         value = LIMITS[key]
         shown = f"{value:g}" if isinstance(value, float) and value < 1 else f"{int(value):,}"

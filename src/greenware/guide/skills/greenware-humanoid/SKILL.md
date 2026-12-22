@@ -1,6 +1,6 @@
 ---
 name: greenware-humanoid
-description: Author clothed humanoid game characters in Greenware. Use for proportion and silhouette, head and hand joins, deforming topology, a reusable humanoid skeleton, swappable outfits, and a skinned GLB for real-time use.
+description: Author a clothed humanoid game character with a skeleton, swappable outfits and motion.
 metadata:
   tool: greenware
   stage: deformation
