@@ -96,7 +96,7 @@ def _read_one(name: str, node: ast.AST, text: str) -> dict:
     return {"name": name, "kind": "unread", "written": _short(ast.get_source_segment(text, node) or "")}
 
 
-def _family_rows(star: ast.AST, tree: ast.Module, folder: Path) -> list[dict] | None:
+def _family_rows(star: ast.AST, tree: ast.Module, folder: Path | None) -> list[dict] | None:
     """The rows of `**NAME` (`from family import NAME`, or `as NAME`) or `**module.NAME` (`import module`), where
     NAME is a family in a module beside the program."""
     module = None
@@ -112,7 +112,7 @@ def _family_rows(star: ast.AST, tree: ast.Module, folder: Path) -> list[dict] | 
                 for alias in node.names:
                     if (alias.asname or alias.name) == star.id:
                         module, original = node.module, alias.name
-    if module is None:
+    if module is None or folder is None:
         return None
     path = folder / f"{module}.py"
     try:
@@ -218,8 +218,9 @@ def _remix_defaults(text: str, tree: ast.Module, declaration: ast.Dict, named: d
                 row["default"] = value
 
 
-def params_as_written(text: str, folder: Path) -> list[dict] | None:
-    """Each PARAMS entry as written, in order; None when the program has no PARAMS dict to read."""
+def params_as_written(text: str, folder: Path | None) -> list[dict] | None:
+    """Each PARAMS entry as written, in order; None when the program has no PARAMS dict to read. With no folder,
+    a family from another module is left unread."""
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError, RecursionError, MemoryError):

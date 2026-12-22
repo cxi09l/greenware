@@ -49,3 +49,8 @@
 .examples #cards article>div a,.examples #complete {color:var(--green);text-decoration:underline;text-underline-offset:.22em}
 .examples #cards img {object-fit:cover}
 .examples [hidden] {display:none!important}
+.examples header .links {display:flex; gap:clamp(12px,2vw,28px)}
+.examples header [aria-current] {color:var(--green); font-weight:600}
+.examples .lead {max-width:46rem; margin:-.9rem 0 1.6rem; color:var(--soft)}
+.examples .lead a {color:var(--green); text-decoration:underline; text-underline-offset:.22em}
+.examples #get {margin:.8rem 0 .3rem}

@@ -23,6 +23,15 @@ export function variant(env = process.env) {
   }
 }
 
+// Workshops added since the version on PyPI. A released site must not offer to copy them with
+// `pip install greenware`. Raising the package version ends this by itself.
+const added = { since: '0.1.5', workshops: ['saltline', 'dove'] }
+
+/** @returns {string[]} the workshops that a visitor's installed package does not have yet */
+export function unreleased(version, env = process.env) {
+  return released(env) && version === added.since ? added.workshops : []
+}
+
 // Independent of indexing. A launch rehearsal must still be able to say noindex.
 export function released(env = process.env) {
   return flag('GREENWARE_SITE_RELEASED', false, env)

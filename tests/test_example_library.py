@@ -159,9 +159,8 @@ def test_purpose_filters_distinguish_finished_work_and_focused_examples(workspac
     purposes = {"showcase", "technique", "component"}
     assert all(len(set(row["tags"]) & purposes) == 1 and row["purpose"] in row["tags"] for row in entries)
     featured = examples.search(tag="showcase")
-    assert {"example:gallery/tides", "example:berth", "example:aurelian", "example:pumpvault"} == {
-        row["id"] for row in featured
-    }
+    assert {"example:gallery/tides", "example:berth", "example:aurelian", "example:pumpvault", "example:saltline",
+            "example:saltline/redline", "example:saltline/afterglow"} == {row["id"] for row in featured}
     assert entries[:len(featured)] == featured
     assert Counter(x["purpose"] for x in entries).keys() == purposes
     assert examples.search("lion", tag="component")[0]["id"] == "example:gallery/lion"
@@ -178,3 +177,49 @@ def test_purpose_filters_distinguish_finished_work_and_focused_examples(workspac
     assert all(x["purpose"] == "showcase" for x in result["matches"])
     detail = every_route("discover", ids=["example:surveyor"])
     assert detail["entries"][0]["contract"]["purpose"] == "technique"
+
+
+def test_a_plain_search_finds_an_example_by_name_without_displacing_api_answers():
+    for query, wanted in (("lion", "example:gallery/lion"), ("spaceship", "example:aurelian"),
+                          ("dove wash", "example:dove")):
+        result = every_route("discover", query=query)
+        assert result["matches"][0]["id"] == wanted
+        assert "greenware examples --copy" in result["next"]
+    mixed = [row["kind"] for row in every_route("discover", query="joshua tree")["matches"]]
+    assert mixed[0] != "example" and mixed[-1] == "example"
+    # A kind or API by that name still answers alone, and a filtered search keeps its filter.
+    assert all(row["kind"] != "example" for row in every_route("discover", query="hinge")["matches"])
+    assert every_route("discover", query="lion", kind="api")["matches"] == []
+
+
+def test_an_agent_reads_example_code_on_every_route():
+    lion = every_route("source", program="example:gallery/lion")
+    assert lion["excerpts"][0]["text"].splitlines() == (
+        pack.ROOT / "examples/gallery/lion.gw.py").read_text(encoding="utf-8").splitlines()
+    assert lion["program"] == "example:gallery/lion.gw.py" and lion["source"] is None and not lion["truncated"]
+    assert lion["example"] == "greenware examples --copy example:gallery/lion --out programs"
+    helper = every_route("source", program="example:gallery/statuary.py", find="def ", around=0)
+    assert helper["matches"] > 1 and all("def " in e["text"] for e in helper["excerpts"])
+    assert every_route("source", program="example:gallery/README.md")["lines"] > 5
+    params = every_route("source", program="example:trailstop/bench", params=True)
+    assert "width" in [row["name"] for row in params["params"]] and params["excerpts"] == []
+    contract = every_route("discover", ids=["example:gallery/lion"])["entries"][0]["contract"]
+    assert "source(program='example:gallery/lion')" in contract["read"]
+
+
+def test_every_packaged_file_can_be_read_by_its_path():
+    for name in {name for row in examples.search() for name in row["files"]}:
+        path, text, row = examples.read("example:" + name)
+        assert path == name and name in row["files"] and text
+
+
+@pytest.mark.parametrize("kw", [
+    {"program": "example:gallery/lin"}, {"program": "example:"}, {"program": "example:../pyproject.toml"},
+    {"program": "example:index.json"}, {"program": "example:gallery/../../secrets.py"},
+    {"program": "example:gallery/lion", "history": True}, {"program": "example:gallery/statuary.py", "params": True}])
+def test_reading_stays_inside_the_library_and_says_what_to_do(kw):
+    from greenware import source
+
+    with pytest.raises(GreenwareError) as refused:
+        source(**kw)
+    assert refused.value.code == "BAD_ARGUMENT" and refused.value.next

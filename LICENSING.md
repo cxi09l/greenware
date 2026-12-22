@@ -18,10 +18,12 @@ We dedicate our rights in the following original 3D assets, including their orig
 | Meridian Anchorage | The orbital berth and its original structures |
 | Gallery of Tides | The observatory, sculptures, clock and original decoration |
 | The Pump Vault | The underground environment, walkways and machinery |
+| Dove Wash | The dry and rainy desert, its road, rock and plants, the culvert, the steel bridge and the Kestrel motorcycle |
+| Saltline | The town, harbour and street assets, and the characters Redline and Afterglow with their clothing |
 
 You can copy, modify, combine, sell or redistribute this art without credit. If you want to credit the project, “Made with Greenware by Instrukt Labs” is welcome.
 
-**Exclusions.** Bane and other third-party characters, supplied references, brand marks including the Sprout logo, and the presentation films and audio are outside this dedication. Bane is fan art of a third-party character and is also outside the Apache License. It is not affiliated with or endorsed by the character’s owner, and the rights in the character belong to its owner. The character is separate from the Pump Vault environment. A screenshot or movie containing the character does not become CC0 through the environment. We cannot grant permissions over another party’s rights. See the [CC0 summary](https://creativecommons.org/publicdomain/zero/1.0/).
+**Exclusions.** Bane and other third-party characters, supplied references, brand marks including the Sprout logo, and the presentation films and audio are outside this dedication. Bane is fan art of a third-party character and is also outside the Apache License. It is not affiliated with or endorsed by the character’s owner, and the rights in the character belong to its owner. The character is separate from the Pump Vault environment and from Dove Wash, where the site can show him as the rider. A screenshot or movie containing the character does not become CC0 through the environment. We cannot grant permissions over another party’s rights. See the [CC0 summary](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Bundled components
 

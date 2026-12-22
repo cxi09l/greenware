@@ -7,11 +7,11 @@ export function mirrorUV(side,u,v) {
   return [.5+.202*side-.26*u,.5+.46*v]
 }
 
-export function mirrors(bike) {
+export function mirrors(bike, phone=false) {
   const eye=new T.PerspectiveCamera(39,2,.12,660)
   // See the 500 m sky dome. The batch filter limits rear geometry to 77 m.
   eye.userData.rear=true
-  const target=new T.WebGLRenderTarget(512,256,{type:T.HalfFloatType})
+  const target=new T.WebGLRenderTarget(phone?256:512,phone?128:256,{type:T.HalfFloatType})
   const faces=[]
   const chrome=[]
   const cameraPos=new T.Vector3(), aim=new T.Vector3()
@@ -56,13 +56,24 @@ export function mirrors(bike) {
   // Parent above the rigid mesh groups so the camera feed stays independent.
   bike.add(glass)
   const last=new T.Vector3(Infinity,0,0)
-  let rotation,previous,lit
+  let rotation,previous,lit,turn=0
+  // An upright phone rarely has either mirror on screen.
+  const at=new T.Vector3()
+  function inView(camera) {
+    camera.updateMatrixWorld()
+    return [-1,1].some(side=>{
+      at.set(.35,1.26,-.38*side).applyMatrix4(bike.matrixWorld).project(camera)
+      return Math.abs(at.x)<1.2 && Math.abs(at.y)<1.2 && at.z<1
+    })
+  }
   return function update(renderer,scene,road,camera,dome,sun) {
     const direction=dome.material.uniforms.s.value
     bike.updateMatrixWorld()
     cameraPos.copy(camera.position)
     bike.worldToLocal(cameraPos)
-    if(cameraPos.x>.62 || cameraPos.length()>9) return
+    // A phone shows each mirror a few millimetres wide: skip them from behind and refresh every third frame.
+    if(cameraPos.x>.62 || cameraPos.length()>(phone ? 3.7 : 9)) return
+    if(phone && (!inView(camera) || previous===road && turn++%3)) return
     if (previous===road && last.distanceToSquared(bike.position)<.0025 &&
         rotation===bike.rotation.y && lit===direction.x) return
     last.copy(bike.position)

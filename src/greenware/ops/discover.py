@@ -14,6 +14,8 @@ from greenware.ops.table import operation
 
 WEAK_ANSWER = ("Greenware may not offer this, or may call it by another name: these are the nearest entries, found "
                "only by part of a word or a word of a summary.")
+EXAMPLE_ANSWER = ("No part kind or function goes by that name. The example: entries are editable programs that match: "
+                  "read one's code with source(program=ID), or copy its workshop with greenware examples --copy ID --out programs.")
 EMPTY_QUERY = ("The query is empty, so these are the entries an author starts from, in the order they are needed; "
                "search with the name of what you want, or call discover() with no arguments for the overview.")
 
@@ -155,11 +157,11 @@ def discover(
     Search https://github.com/instruktlabs/greenware/issues for bugs. Ask the user before posting.
 
     Args:
-        query: keywords to search across part kinds, APIs, geom helpers, techniques, and guides.
+        query: keywords to search across part kinds, APIs, geom helpers, techniques, guides and example names.
         ids: exact entry IDs or names (e.g. ['kind:cut', 'api:material']). The first 20 are answered in full; any
             more are named in omitted_ids, to ask for next.
         kind: kind, api, geom, technique, guide, or example. Use kind='example' to find editable programs
-            and ids=['example:gallery/lion'] for their files and copy instructions.
+            and ids=['example:gallery/lion'] for their files and copy instructions. source(program=ID) reads the code.
         tag: filter search results to entries carrying this tag (e.g. boolean, joints, skeleton, texture).
         capabilities: return live runtime facts, the version and workspace root, limits, available packages, and
             skills.
@@ -220,13 +222,22 @@ def _discover(query, ids, kind, tag, capabilities, limit) -> DiscoverResult:
         return DiscoverResult(mode="detail", entries=found, unknown=unknown,
                               omitted_ids=omitted + wanted[MAX_DETAIL_IDS:])
     if query is not None or kind is not None or tag is not None:
-        from greenware.guide.words import gap_notes, only_filler
+        from greenware.guide.words import gap_notes, only_filler, stem, tokens
 
         matches, weak = search(query or "", kind=kind, tag=tag, limit=limit)
         if kind == "example":
             advice = None if matches else "No matching examples. Try a broader query or list all with greenware examples."
             return DiscoverResult(mode="search", matches=matches, next=advice)
         notes = gap_notes(query or "")
+        if kind is None and not notes and (query or "").strip():
+            programs = search(query, kind="example", tag=tag, limit=limit)[0]
+            if programs and (weak or not matches):
+                # No API entry goes by that name. An editable example may: "lion", "spaceship".
+                return DiscoverResult(mode="search", matches=(programs + matches)[:limit], next=EXAMPLE_ANSWER)
+            # API answers come first. An example with every word in its own name follows them.
+            wanted = {stem(t) for t in tokens(query.lower())}
+            named = [m for m in programs if wanted <= {stem(t) for t in tokens(m["name"].lower())}][:min(3, limit - 1)]
+            matches = matches[:limit - len(named)] + named
         if not matches:
             asked = " ".join(f"{k} {v!r}" for k, v in (("query", query), ("kind", kind), ("tag", tag)) if v is not None)
             if notes:

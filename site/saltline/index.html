@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><title>Saltline · Greenware</title>
+<meta name="description" content="Walk, run and spar through a seaside town built in Python with Greenware."></head>
+<body>
+<canvas></canvas>
+<header><a href="/#gallery">← Greenware</a><strong>Saltline</strong><a href="/gallery/?code#item/example%3Asaltline">Code ↗</a></header>
+<button id="menu" aria-expanded="false" aria-controls="hud">Menu</button>
+<div id="hud">
+  <div class="panel">
+    <div class="row"><span id="who">redline</span><span id="fps"></span></div>
+    <div id="status" role="status">Starting…</div>
+    <div class="view-modes" role="group" aria-label="Play as">
+      <button type="button" data-mode="0" aria-pressed="true">Redline</button>
+      <button type="button" data-mode="1" aria-pressed="false">Afterglow</button>
+      <button type="button" data-mode="2" aria-pressed="false">Free camera</button>
+    </div>
+    <button id="outerwear" type="button" hidden>Remove jacket</button>
+    <div class="keys">Click to look · Esc to release · V to hide this panel</div>
+    <details><summary>Camera and physics</summary>
+      <label>Look speed <input id="speed" type="range" min="0.4" max="2.5" value="1" step="0.1"></label>
+      <label>Fabric <input id="fabric" type="range" min="0" max="1" value=".3" step=".05"></label>
+      <label>Soft tissue <input id="soft" type="range" min="0" max="1" value=".4" step=".05"></label>
+      <label>Muscle <input id="muscle" type="range" min="0" max="2" value="1" step=".1"></label>
+      <label>Damping <input id="damping" type="range" min="0.5" max="2" value="1.5" step=".1"></label>
+      <label>View <select id="shot"><option value="">Follow</option></select></label>
+    </details>
+  </div>
+  <div id="play-controls" class="panel keys">
+    <div><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump</div>
+    <div><kbd>J</kbd> jab · <kbd>K</kbd> cross · <kbd>H</kbd> hook · <kbd>U</kbd> uppercut</div>
+    <div><kbd>F</kbd> front kick · <kbd>R</kbd> roundhouse</div>
+    <div><kbd>Q</kbd>/<kbd>E</kbd> slip · <kbd>B</kbd> block</div>
+  </div>
+  <div id="fly-controls" class="panel keys" hidden>
+    <div><kbd>WASD</kbd> fly · mouse look</div>
+    <div><kbd>Q</kbd>/<kbd>E</kbd> down and up · <kbd>Shift</kbd> faster</div>
+  </div>
+</div>
+<div id="touch" data-mode="play">
+  <div id="stick" role="group" aria-label="Left thumb: walk, push further to run"><i><b></b></i></div>
+  <button id="punch">Punch</button><button id="kick">Kick</button><button id="block">Block</button>
+  <button id="jump">Jump</button><button id="dodge">Dodge</button>
+  <button id="up">Up</button><button id="down">Down</button>
+</div>
+<script type="module" src="/src/saltline/main.ts"></script></body></html>

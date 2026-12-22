@@ -12,7 +12,7 @@ from zipfile import BadZipFile, ZipFile
 
 from greenware.errors import GreenwareError
 
-__all__ = ["search", "copy"]
+__all__ = ["search", "copy", "read"]
 
 
 def _bundle():
@@ -97,6 +97,39 @@ def _sources(archive, row):
     if entry not in result or digest.hexdigest() != row["sha256"]:
         raise _broken()
     return folder, entry, result
+
+
+def _find(archive, id: str):
+    """The entry an ID names, or the one a listed file belongs to, and that file's path."""
+    rows = _entries(archive)
+    match = next((row for row in rows if row["id"] == id), None)
+    if match is not None:
+        return match, match["entry"]
+    path = id.removeprefix("example:")
+    # A shared helper belongs to the whole workshop, so any of its entries leads to it.
+    holders = [row for row in rows if path in row["files"]]
+    match = next((row for row in holders if row["entry"] == path), holders[0] if holders else None)
+    return match, path
+
+
+def read(id: str) -> tuple[str, str, dict[str, Any]]:
+    """Return one file's path, its text and the entry it belongs to. Nothing is written or run.
+
+    Give an example ID for its main program, such as 'example:gallery/lion', or 'example:' and a path
+    from its files for a helper, such as 'example:gallery/statuary.py'.
+    """
+    try:
+        with _bundle() as bundle:
+            row, path = _find(bundle, id)
+            if row is None:
+                raise GreenwareError("BAD_ARGUMENT", f"Unknown example or file {id[:80]!r}.",
+                                     "Find an ID with discover(kind='example', query='lion'). "
+                                     "discover(ids=['example:gallery/lion']) lists the files beside it.")
+            _, _, sources = _sources(bundle, row)
+            text = sources[path.partition("/")[2]].decode("utf-8")
+    except (BadZipFile, KeyError, OSError, TypeError, ValueError):
+        raise _broken() from None
+    return path, text, row
 
 
 def copy(id: str, *, out: str | Path) -> Path:

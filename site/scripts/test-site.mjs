@@ -117,12 +117,12 @@ test('static generation produces no-JS usable HTML, SEO metadata, JSON-LD, llms.
   assert(previewHome.includes('CONTRIBUTING.md'))
   assert(previewHome.includes('class="license-note fanart"'))
   assert(previewHome.includes('aria-label="Download The Pump Vault environment GLB (CC0-1.0)"'))
-  assert(previewHome.includes('01 / 03'))
+  assert(previewHome.includes('01 / 04'))
   assert(!previewHome.includes('<!--STATIC_'))
   assert(!previewHome.includes('<i data-icon='))
 
-  // figure=0 homepage must have zero Bane or character-rig copy and accurate 01 / 02 counter.
-  assert(noFigureHome.includes('01 / 02'))
+  // figure=0 homepage must have zero Bane or character-rig copy and accurate 01 / 03 counter.
+  assert(noFigureHome.includes('01 / 03'))
   assert(!/\bBane\b|character rig/i.test(noFigureHome))
 
   const preview = generateStaticAssets({

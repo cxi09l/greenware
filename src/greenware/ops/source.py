@@ -28,6 +28,8 @@ class SourceResult(BaseModel):
     program: str
     lines: int = Field(description="the program's length in lines")
     source: str | None = Field(description="kept source id for this bundle or newest matching working copy, if available")
+    example: str | None = Field(default=None, exclude_if=lambda v: v is None,
+                                description="for a packaged example: the command that copies its workshop, to edit or build")
     found: list[int] = Field(description="the line each match starts on (at most 50)")
     matches: int = Field(description="how many times the search matched")
     excerpts: list[Excerpt]
@@ -50,6 +52,7 @@ class SourceResult(BaseModel):
     def text(self) -> str:
         built = self.params_read is not None and not self.params_read.startswith("as written")
         sid = (f"source {self.source[:8]}.." if self.source else
+               "packaged example, read only" if self.example else
                "built, with no revision kept to edit from" if built else "not built as it stands")
         head = f"{self.program}   {self.lines} lines   {sid}"
         if self.found or self.matches:
@@ -57,6 +60,8 @@ class SourceResult(BaseModel):
         out = [head]
         if self.edit_note:
             out.append(self.edit_note)
+        if self.example:
+            out.append(f"To edit or build it: {self.example}")
         found = set(self.found)
         for ex in self.excerpts:
             width = len(str(ex.end))
@@ -109,7 +114,9 @@ def source(program: str, find: str | None = None, line: int | None = None, aroun
     each match of `find`, or around `line`, for a longer program or a narrow read.
 
     Args:
-        program: path of the program, name.gw.py, or its author bundle folder for the exact built copy.
+        program: path of the program, name.gw.py, or its author bundle folder for the exact built copy. Or a
+            packaged example's ID, such as example:gallery/lion, or example: and a path from its files for a
+            helper, such as example:gallery/statuary.py.
         find: text to search for, exactly as written (it may span lines); with regex, a Python regular expression.
         line: a line to read around, counted from 1, when not searching.
         around: lines shown before and after each match or line (0 to 50).
@@ -123,7 +130,11 @@ def source(program: str, find: str | None = None, line: int | None = None, aroun
     from greenware.ops.paths import shown
     from greenware.record.limits import LIMITS
 
+    packaged = isinstance(program, str) and program.startswith("example:")
     if history:
+        if packaged:
+            raise GreenwareError("BAD_ARGUMENT", "A packaged example has no revision history.",
+                                 "Read it without history. A copy you build keeps its own.")
         from greenware.bundle.history import report
 
         if params or find is not None or line is not None or regex or around != 5:
@@ -138,10 +149,18 @@ def source(program: str, find: str | None = None, line: int | None = None, aroun
         raise GreenwareError("BAD_ARGUMENT", "find is empty", "give the text to search for")
     from greenware.ops.written import bounded, built_params, bundle_program, kept_params, params_as_written
 
-    built = None
+    built = example = None
     try:
         given = Path(program).expanduser()
-        if given.is_dir():
+        if packaged:
+            from greenware import examples
+
+            name, text, entry = examples.read(program)
+            path, example = Path(name), f"greenware examples --copy {entry['id']} --out programs"
+            if params and not name.endswith(".gw.py"):
+                raise GreenwareError("BAD_ARGUMENT", f"{name} is a helper, and only a program has PARAMS.",
+                                     f"Read the program's with source(program={entry['id']!r}, params=True).")
+        elif given.is_dir():
             path, text, built = bundle_program(given)
         else:
             path, _, text = _read(program)
@@ -214,6 +233,13 @@ def source(program: str, find: str | None = None, line: int | None = None, aroun
             excerpts.append(Excerpt(start=lo, end=lo + len(taken) - 1, text="\n".join(taken)))
         if truncated:
             break
+    if example:
+        listed = bounded(params_as_written(text, None) or [], None)[0] if params else None
+        return SourceResult(program=f"example:{path.as_posix()}", lines=total, source=None, example=example,
+                            found=[a for a, _ in starts][:50] if find is not None else [],
+                            matches=len(starts) if find is not None else 0, excerpts=excerpts, truncated=truncated,
+                            params=listed,
+                            params_read="as written in the example" if params else None)
     stem = path.name.removesuffix(".gw.py")
     inside = built is not None or any(
         path.with_name(stem + suffix).exists() for suffix in (".files.json", ".gw.json", ".parts.json"))

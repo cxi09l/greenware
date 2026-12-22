@@ -1,6 +1,10 @@
 import { treeCards } from './dove-trees.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import figure from './data/figure.model.json'
+import washModel from './data/wash.model.json'
+import runoffModel from './data/runoff.model.json'
+import { touchControls } from './dove-touch.js'
+import { pacer } from './dove-pace.js'
 import { readBytes } from './transfer'
 import { characterPasses } from './character-passes'
 import { cockpitArms, cockpitView, facing, approachBike } from './dove-arms.js'
@@ -16,6 +20,11 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+// Phones and tablets get thumb controls, lighter distant plants and as many pixels as they can keep up with.
+const phone=matchMedia('(pointer: coarse)').matches
+document.body.classList.toggle('touch',phone)
+const pace=phone?pacer(devicePixelRatio):null
+if(pace)renderer.setPixelRatio(pace.ratio)
 renderer.setSize(innerWidth,innerHeight)
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
 renderer.toneMapping=T.ACESFilmicToneMapping
@@ -230,7 +239,7 @@ function corridor(source,bridge){
  // Mirrors stop at 77 m. Distant silhouettes belong to the main view only.
  cards.layers.set(7)
  camera.layers.enable(7)
- const instances=batches(stations)
+ const instances=batches(stations,phone)
  // Original terrain stays available for walking raycasts, outside the render list.
  stations.userData.tiles=stations.children.slice()
  stations.clear()
@@ -282,13 +291,34 @@ let glance=0,tilt=0,drag=0
 let foot=new T.Vector3(),tip='',last=0,steer=0
 const sites={}
 const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+// Four times less texture memory. The rider is a hand's width tall on a phone.
+function halveTextures(root){
+ const done=new Set()
+ root.traverse(o=>{
+   for(const m of [o.material].flat())for(const t of Object.values(m??{})){
+     if(!t?.isTexture||done.has(t.source)||!(t.image?.width>1024))continue
+     done.add(t.source)
+     const small=document.createElement('canvas')
+     small.width=t.image.width/2;small.height=t.image.height/2
+     small.getContext('2d').drawImage(t.image,0,0,small.width,small.height)
+     t.image.close?.()
+     t.source.data=small
+     t.source.needsUpdate=true
+   }
+ })
+}
 async function start(){
  await levelsReady
  const {media}=await (await fetch(__WORKSHOPS_URL__)).json()
  async function load(name){
-   const m=media[name==='runoff'?name:'local:dove/'+name]
-   const {scene:root}=await new GLTFLoader().parseAsync(await modelBytes(m.model),'')
+   const packed={dove:washModel,runoff:runoffModel}[name]
+   const data=packed ? await readBytes(packed,new AbortController().signal,n=>{
+     if(!land)$('status').textContent='Opening the wash… '+Math.floor(100*n/packed.bytes)+'%'
+   }) : await modelBytes(media['local:dove/'+name].model)
+   const {scene:root}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data,'')
    root.traverse(o=>{if(!o.isMesh)return
+     // pack-wash.mjs already reduced these. Keep its surface.
+     if(packed&&['quartz','grit'].includes(o.material.name))o.geometry.userData.reduced=true
      o.castShadow=o.receiveShadow=true
      for(const t of [o.material.map,o.material.normalMap])if(t){t.anisotropy=anisotropy;t.needsUpdate=true}})
    scene.add(root)
@@ -301,7 +331,7 @@ async function start(){
  scene.remove(bridge)
  land=sites.dry=corridor(dry,bridge)
  bike=motorcycle
- rearView=mirrors(bike)
+ rearView=mirrors(bike,phone)
  finishBike(bike)
  bike.traverse(o=>{if(o.isMesh)pages.bind(o.material)})
  let loading=false,arms
@@ -316,6 +346,7 @@ async function start(){
      ])
      const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'')
      const next=createFigureRider(gltf)
+     if(phone)halveTextures(gltf.scene)
      gltf.scene.traverse(o=>{
        if(!o.isMesh)return
        o.frustumCulled=false
@@ -328,7 +359,7 @@ async function start(){
      passes?.camera(camera)
      passes?.light(sun)
      if(passes){
-       simplifyShadow(passes.shadow)
+       simplifyShadow(passes.shadow,phone?36000:90000)
        passes.shadow.userData.rider=true
      }
      rider=next
@@ -410,6 +441,8 @@ async function start(){
  $('cost').ontoggle=render
  park()
  function ui(message){if(message!==tip){tip=message;$('status').textContent=message}}
+ const walkTip=phone?'Left thumb to walk · Drag to look':'WASD to walk · Click to look · E to ride nearby'
+ const touch=touchControls({act:()=>change(mode==='ride'?'walk':'ride'),camera:viewToggle})
  let transition=null,stopping=false
  function change(next){
    if(transition && (next==='ride'||next==='walk'))return
@@ -422,7 +455,7 @@ async function start(){
    if(next===mode&&!controls.enabled)return
    transition=null
    if(next==='ride'&&mode==='walk'&&Math.hypot(foot.x-x,foot.z-z)>2.8){
-     ui('Walk closer or select Bike to return.')
+     ui(phone?'Walk closer to the bike to ride.':'Walk closer or select Bike to return.')
      return
    }
    if(__FIGURE__ && ((next==='ride'&&mode!=='ride')||(next==='walk'&&mode==='ride'))){
@@ -453,6 +486,7 @@ async function start(){
    $('turn').hidden=orbit
    $('camera').hidden=orbit
    $('rider').hidden=orbit||!__FIGURE__
+   touch.show(next)
    angle(!noon)
    if(next==='view'){pose(0,!noon);ui('Drag to orbit · Choose Bike to inspect the Kestrel 450')}
    if(next==='park'){
@@ -467,7 +501,7 @@ async function start(){
      heading=dir===1?0:Math.PI
      walkFacing=heading
      pitch=-.18
-     ui('WASD to walk · Click to look · E to ride nearby')
+     ui(walkTip)
    }
    if(!orbit) camera.fov=follow?58:next==='ride'?cockpitView.fov:65
    camera.updateProjectionMatrix()
@@ -500,7 +534,7 @@ async function start(){
          foot.set(x+dir*m.stop.x,bike.position.y+1.65,z+dir*m.stop.z)
          walkBlend=stridePhase=0
          heading=walkFacing=dir===1?0:Math.PI
-         ui('WASD to walk · Click to look · E to ride nearby')
+         ui(walkTip)
        }
        transition=null
        camera.fov=follow?58:m.mount?cockpitView.fov:65
@@ -531,7 +565,7 @@ async function start(){
    follow=!follow
    $('rider').hidden=!__FIGURE__
    if(follow)loadGuest()
-   $('camera').textContent=follow?'First person · C':'Follow · C'
+   $('camera').textContent=(follow?'First person':'Follow')+(phone?'':' · C')
    camera.fov=follow?58:mode==='ride'?cockpitView.fov:65
    camera.updateProjectionMatrix()
  }
@@ -557,6 +591,7 @@ async function start(){
  }
  const canvas=renderer.domElement
  const locked=()=>document.pointerLockElement===canvas
+ let finger=null
  function lookBy(dx,dy){
    if(mode==='walk'){
      heading+=dx*.003
@@ -569,15 +604,20 @@ async function start(){
  canvas.onpointerdown=e=>{
    if(!controls.enabled&&!locked()){
      drag=0
+     finger=[e.pointerId,e.clientX,e.clientY]
      canvas.setPointerCapture(e.pointerId)
    }
  }
  canvas.onpointermove=e=>{
-   if(!locked()&&canvas.hasPointerCapture(e.pointerId)&&!controls.enabled){
-     drag+=Math.abs(e.movementX)+Math.abs(e.movementY)
-     lookBy(e.movementX,e.movementY)
+   if(!locked()&&finger?.[0]===e.pointerId&&canvas.hasPointerCapture(e.pointerId)&&!controls.enabled){
+     // Safari on iPhone reports no movementX for a finger.
+     const dx=e.clientX-finger[1],dy=e.clientY-finger[2],gain=e.pointerType==='touch'?1.9:1
+     finger=[e.pointerId,e.clientX,e.clientY]
+     drag+=Math.abs(dx)+Math.abs(dy)
+     lookBy(dx*gain,dy*gain)
    }
  }
+ canvas.onpointerup=canvas.onpointercancel=e=>{if(finger?.[0]===e.pointerId)finger=null}
  canvas.onclick=e=>{
    if(controls.enabled || locked() || drag>4 || e.pointerType==='touch')return
    try{canvas.requestPointerLock?.()?.catch(()=>{})}catch{/* Drag remains available. */}
@@ -600,16 +640,21 @@ async function start(){
    if(!e.repeat&&k==='f'){glance=tilt=0}
  })
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
- addEventListener('blur',()=>{keys.clear();speed=0})
+ addEventListener('blur',()=>{keys.clear();touch.release();speed=0})
  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
  const look=new T.Vector3()
  function frame(time){
    requestAnimationFrame(frame)
    const dt=Math.min(.1,Math.max(0,(time-last)/1000))
+   if(pace&&!controls.enabled&&pace.frame(time-last))renderer.setPixelRatio(pace.ratio)
    last=time
    if(controls.enabled)return
+   if(phone)touch.offer(transition||stopping?'':mode==='ride'?'Get off':Math.hypot(foot.x-x,foot.z-z)<=2.8?'Ride':'')
    if(transition&&stageMount(dt)){render();return}
-   const f=stopping?-1:axis('w','s'),r=stopping?0:axis('d','a')
+   const hand=touch.state, push=mode==='ride'?(hand.brake?-1:hand.gas):hand.y
+   const f=stopping?-1:clamp(axis('w','s')+push,-1,1),r=stopping?0:clamp(axis('d','a')+hand.x,-1,1)
+   // Let go in the saddle and the view returns to the road.
+   if(phone&&mode==='ride'&&!finger){glance=T.MathUtils.damp(glance,0,3.5,dt);tilt=T.MathUtils.damp(tilt,0,3.5,dt)}
    if(mode==='ride'){
      const step=advance(drive,dt,f,r,z*dir)
      x+=dir*step.dx
@@ -635,7 +680,7 @@ async function start(){
        camera.lookAt(look.set(dir*Math.cos(a),Math.tan(elevation),dir*Math.sin(a)).add(camera.position))
      }
      camera.rotateZ(-drive.roll*(follow ? .085 : .33))
-     ui(stopping?'Braking to dismount…':Math.round(speed*3.6)+' km/h · Gear '+(drive.gear+1)+' · '+Math.round(revs(speed,drive.gear)/100)*100+' rpm · '+(travel/1000).toFixed(2)+' km · '+(locked()?'F centre · Esc release':'Click to look')+' · E dismount')
+     ui(stopping?'Braking to dismount…':phone?Math.round(speed*3.6)+' km/h · Gear '+(drive.gear+1)+' · '+(travel/1000).toFixed(2)+' km':Math.round(speed*3.6)+' km/h · Gear '+(drive.gear+1)+' · '+Math.round(revs(speed,drive.gear)/100)*100+' rpm · '+(travel/1000).toFixed(2)+' km · '+(locked()?'F centre · Esc release':'Click to look')+' · E dismount')
    }else{
      const stride=dt*1.74/Math.max(1,Math.hypot(f,r))
      const u=Math.cos(heading),v=Math.sin(heading)
@@ -676,6 +721,7 @@ async function start(){
    showRider()
    render()
  }
+ if(phone)$('camera').textContent='Follow'
  change('view')
  document.querySelector('nav').hidden=false
  controls.addEventListener('change',render)

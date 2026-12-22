@@ -1,4 +1,4 @@
-"""The agent can find both specialisms without changing the short starter overview."""
+"""The agent can find the specialisms without changing the short starter overview."""
 import asyncio
 from pathlib import Path
 
@@ -9,7 +9,8 @@ from greenware.motion import Skeleton, deform, rotate
 from greenware.ops.mcp import server
 from helpers.three_ways import sdk
 
-NAMES = {"greenware-rig-animate", "greenware-retopologize"}
+WORKED = {"greenware-rig-animate", "greenware-retopologize"}
+NAMES = WORKED | {"greenware-humanoid"}
 
 
 def test_workflows_install_beside_the_starter_skills_and_read_over_mcp(workspace):
@@ -21,7 +22,7 @@ def test_workflows_install_beside_the_starter_skills_and_read_over_mcp(workspace
     assert {s.name for s in list_skills(specialists=True)} - {s.name for s in list_skills()} == NAMES
     assert {s["name"] for s in sdk("discover", capabilities=True)["capabilities"]["skills"]} >= NAMES
 
-    async def read_both():
+    async def read_all():
         async with Client(server()) as client:
             for name in NAMES:
                 uri = f"greenware://skills/{name}"
@@ -30,11 +31,11 @@ def test_workflows_install_beside_the_starter_skills_and_read_over_mcp(workspace
                 assert name in (folder / "AGENTS.md").read_text(encoding="utf-8")
                 assert body.encode("utf-8") == (folder / ".agents/skills" / name / "SKILL.md").read_bytes()
 
-    asyncio.run(read_both())
+    asyncio.run(read_all())
 
 
 def test_worked_rig_and_reflow_examples_can_be_inspected_after_build(workspace):
-    for name in sorted(NAMES):
+    for name in sorted(WORKED):
         program = read_skill(name).split("```python\n")[1].split("```")[0]
         key = "ribbon" if name.endswith("animate") else "cuff"
         result = sdk("build", program=f"programs/{key}.gw.py", text=program)

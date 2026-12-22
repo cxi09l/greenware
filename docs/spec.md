@@ -7,7 +7,7 @@
 | `init` | makes a workspace (a uv project with `programs/`, `out/` and `.greenware/`), records its targets and wires it into a harness; with the skills it writes a short guide for the agent, `AGENTS.md`, and the grammar card |
 | `discover` | searches the part kinds, level rules, behaviours and example programs; its capabilities answer names the installed version and the workspace's root, and lists in plain words the limits an author can reach and the program's time limit (`author_limits`). With no arguments it returns the grammar card |
 | `build` | runs a program, draws, levels, measures, views, and writes the bundle; its answer gives the seconds each stage took (`timing_s`), which no fingerprint, recipe or revision holds |
-| `source` | reads part of a program, found by search |
+| `source` | reads a program, or the part a search finds. It also reads a packaged example by its ID |
 | `edit` | makes exact replacements in a program, then builds |
 | `sheet` | draws asset reviews by side, distance, group, value or wind. Use `picture` on MCP. A plain asset `picture` returns a review sheet. With `clay=True` it draws six shape views. |
 | `measure` | all the measures, or one question, such as the gap between two parts |

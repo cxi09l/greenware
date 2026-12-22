@@ -11,6 +11,7 @@ make those numbers different.
 | The observatory | [Gallery of Tides](../examples/gallery/) | `tides` |
 | Meridian Station | [Aurelian](../examples/aurelian/) and [Meridian Anchorage](../examples/berth/) | `aurelian`, `sparse` and `dock` |
 | The Pump Vault | [The vault](../examples/pumpvault/) | `vault` and the separately supplied character `figure` |
+| Saltline | [The town and both characters](../examples/saltline/) | `saltline`, `redline` and `afterglow` |
 
 The example browser opens on finished visual references. Techniques teach an operation
 and scene parts show how a larger program fits together. Search covers all three.
@@ -76,7 +77,7 @@ from the live frame. Shadow maps and reflections can submit geometry again.
 By default (`GREENWARE_SITE_INDEX` unset or `0`), builds stay in private-preview mode
 (`noindex, nofollow`, `X-Robots-Tag`, `Disallow: /`). Set `GREENWARE_SITE_INDEX=1` for
 the indexable `https://greenware.dev` production build. The five original showcase GLBs
-carry CC0-1.0 labels and Apache-2.0 code links; Bane stays labeled as fan art of a
+carry CC0-1.0 labels and Apache-2.0 code links. Dove Wash and the Saltline town and characters are CC0-1.0 too. Bane stays labeled as fan art of a
 third-party character excluded from CC0-1.0 and Apache-2.0, with no public character
 program.
 

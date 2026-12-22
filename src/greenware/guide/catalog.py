@@ -2018,6 +2018,7 @@ MIN_WORD_START = 5
 def _example_entry(row: dict[str, Any]) -> dict[str, Any]:
     """An editable project has no callable signature. Keep it separate from API names and aliases."""
     contract = {k: row[k] for k in ("entry", "edit", "requires", "note", "files", "sha256", "purpose") if k in row}
+    contract["read"] = f"source(program={row['id']!r}), and source(program='example:PATH') for a helper in files"
     contract["copy"] = f"greenware examples --copy {row['id']} --out programs"
     contract["build"] = f"greenware build --program programs/{row['entry']}"
     return _entry(row["id"], "example", row["title"], row["description"], tags=tuple(row["tags"]),

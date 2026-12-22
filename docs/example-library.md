@@ -19,9 +19,10 @@ Use a fresh output directory when you want a comparison.
 
 ## Pick a reference for the job
 
-Use `greenware examples --tag showcase` for finished visual references. Three scenes have four
+Use `greenware examples --tag showcase` for finished visual references. Four scenes have seven
 editable starting points. The Gallery of Tides is self-contained architecture. Aurelian and
-Meridian Anchorage are separate programs for the ship and its berth. The Pump Vault is an environment. The character shown in the vault is a separate runtime
+Meridian Anchorage are separate programs for the ship and its berth. Saltline is a seaside town. Its two characters,
+Redline and Afterglow, build on their own. The Pump Vault is an environment. The character shown in the vault is a separate runtime
 model. Bane is fan art of a third-party character. It is unaffiliated with and unendorsed by
 its owner. Greenware’s software and CC0 licenses exclude the character. Its source stays private.
 
@@ -54,6 +55,16 @@ digest and editing notes. Plain discovery keeps its usual focus on authoring com
 Ask explicitly for examples to search these programs. The `discover` operation offers
 the same search and exact IDs on MCP. An agent can inspect the contract without
 running any example. Initiate copies locally with the SDK or CLI.
+
+To read the code first, give `source` the ID. A helper is `example:` and its path from
+the contract's `files`. Both work on MCP, so an agent without a command line can learn
+from an example and write its own program.
+
+```sh
+greenware source --program example:gallery/lion
+greenware source --program example:gallery/statuary.py --find "def "
+greenware source --program example:gallery/lion --params
+```
 
 ```python
 from greenware import discover, examples

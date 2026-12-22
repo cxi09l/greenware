@@ -1,3 +1,4 @@
+import { copyCommand, waitingNote } from './availability'
 import inventory from '../../examples/index.json'
 import { pick, safe } from './ui'
 import { icon } from './icons'
@@ -15,12 +16,13 @@ const exhibits = new Map<string, Exhibit>([
   ['example:pumpvault', __FIGURE__
     ? { key: 'bane', picture: 'pump-960', subject: 'The environment for Bane', code: '/code/pumpvault/', scene: true }
     : { picture: 'pump-960', subject: 'The Pump Vault environment', code: '/code/pumpvault/' }],
+  ['example:saltline', { picture: 'saltline-800', subject: 'The town and harbour', code: '/gallery/?code#item/example%3Asaltline' }],
 ])
 
 const groups = [
   ['showcase', 'Showcase', __FIGURE__
-    ? 'Start here for visual references. These four Apache-2.0 programs build the CC0-1.0 settings and spacecraft. Bane is a separate third-party fan-art runtime model excluded from CC0 and Apache-2.0.'
-    : 'Start here for visual references. These four Apache-2.0 programs build the CC0-1.0 settings and spacecraft.'],
+    ? 'Start here for visual references. The programs are Apache-2.0. Gallery of Tides, Aurelian, Meridian Anchorage, The Pump Vault, Dove Wash and Saltline build CC0-1.0 art. Bane is a separate third-party fan-art runtime model excluded from CC0 and Apache-2.0.'
+    : 'Start here for visual references. The programs are Apache-2.0. Gallery of Tides, Aurelian, Meridian Anchorage, The Pump Vault, Dove Wash and Saltline build CC0-1.0 art.'],
   ['technique', 'Techniques', 'Focused examples for learning a particular operation, from joint weights to steering.'],
   ['component', 'Scene parts', 'Individual pieces of a larger scene. Copy the workshop to see how the piece fits.'],
   ['all', 'All', 'Search the entire library, including scene parts.'],
@@ -58,7 +60,7 @@ export function library() {
     pick('#purpose', modal).textContent = hint
     pick('#hits', modal).textContent = `${rows.length} of ${index.length} programs`
     pick('#entries', modal).innerHTML = rows.map(row => {
-      const cmd = 'greenware examples --copy ' + row.id + ' --out programs'
+      const cmd = copyCommand(row.id)
       const label = groups.find(g => row.tags.includes(g[0]))![1]
       const exhibit = exhibits.get(row.id)
       const exhibitKey = exhibit?.key
@@ -72,14 +74,15 @@ export function library() {
           ${exhibit.scene ? 'Enter scene' : 'Inspect in 3D'} ${icon('up')}
         </a>
         <button class="text-link" data-files="${exhibitKey}">GLB files ${icon('down')}</button>` : ''}` : ''
-      return `<details><summary>${cover}<b>${safe(row.title)}</b><span class="mono">${label}</span></summary>
+      return `<details data-example="${safe(row.id)}"><summary>${cover}<b>${safe(row.title)}</b><span class="mono">${label}</span></summary>
         <p>${safe(row.description)}</p>
         ${row.note ? `<p class="fine">${safe(row.note)}</p>` : ''}
         ${fanArtNote}
         <p class="fine">${safe(row.edit)}</p>
-        <code>${safe(cmd)}</code>
+        ${cmd ? `<code>${safe(cmd)}</code>` : `<p class="fine">${waitingNote}</p>`}
         <div class="actions">
-          <button class="text-link" data-copy-example="${safe(row.id)}">Copy command ${icon('copy')}</button>
+          ${cmd ? `<button class="text-link" data-copy-example="${safe(row.id)}">Copy command ${icon('copy')}</button>`
+            : `<a class="text-link" href="https://github.com/instruktlabs/greenware/blob/main/examples/${safe(row.entry)}" target="_blank" rel="noopener noreferrer">Python on GitHub ${icon('up')}</a>`}
           ${preview}
         </div></details>`
     }).join('') || '<p>No match. Choose All, or try “walk”, “wood” or “scene”.</p>'

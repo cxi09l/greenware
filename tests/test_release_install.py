@@ -79,7 +79,7 @@ def test_plain_kit_without_rust_has_scripts_skills_and_sources(tmp_path, monkeyp
     with ZipFile(wheel) as package:
         names = package.namelist()
         assert not any("/Binaries/" in name or name.endswith((".pyd", ".dll", ".so")) for name in names)
-        assert sum(name.endswith("/SKILL.md") for name in names) == 6
+        assert sum(name.endswith("/SKILL.md") for name in names) == 7
         assert "greenware/engine-resources.zip" in names
         for path in probe.SOURCE:
             entry = f"greenware/unreal_probe/{probe.NAME}/{path.as_posix()}"

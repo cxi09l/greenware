@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "prebuild": "node scripts/notices.mjs",
-    "test": "node --test scripts/test-transfer.mjs scripts/test-site.mjs scripts/test-inspect.mjs scripts/test-passes.mjs scripts/test-dove.mjs",
+    "test": "node --test scripts/test-transfer.mjs scripts/test-site.mjs scripts/test-inspect.mjs scripts/test-passes.mjs scripts/test-dove.mjs \"scripts/saltline/test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "check:release": "node scripts/check-release.mjs"
   },

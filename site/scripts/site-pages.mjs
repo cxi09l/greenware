@@ -2,7 +2,7 @@
 // Every source excerpt is extracted from the explicit allowlist in excerpts.mjs with drift checks.
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { ORIGIN } from './variant.mjs'
+import { ORIGIN, unreleased } from './variant.mjs'
 import {
   ALLOWLIST,
   EXAMPLES_ROOT,
@@ -18,6 +18,8 @@ import {
 const project = readFileSync(path.join(SITE_ROOT, '..', 'pyproject.toml'), 'utf8')
 const version = project.match(/^\[project\]\s+name\s*=\s*"greenware"\s+version\s*=\s*"(\d+\.\d+\.\d+)"/m)?.[1]
 if (!version) throw new Error('Expected a Greenware release version in pyproject.toml')
+export const waiting = unreleased(version)
+const packaged = row => !waiting.includes(row.entry.split('/')[0])
 
 export const REPO_URL = 'https://github.com/instruktlabs/greenware'
 export const REPO_BLOB = `${REPO_URL}/blob/main/`
@@ -683,13 +685,14 @@ function renderMasthead(active) {
   return `<header class="wrap masthead">
       <a class="brand" href="/" aria-label="Greenware home"><img src="/identity/sprout.webp" width="42" height="42" alt="">Greenware</a>
       <nav aria-label="Main navigation">
-        <a href="/#gallery"${current('gallery')}>Gallery</a>
+        <a href="/gallery/"${current('gallery')}>Gallery</a>
+        <a href="/examples/">Examples</a>
         <a href="/code/"${current('code')}>Code</a>
         <a href="/docs/"${current('docs')}>Docs</a>
         <a href="/#engines">Engines</a>
         <a class="repo-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub ${svgIcon('up')}</a>
       </nav>
-      <a class="button line-button header-cta" href="${active === 'code' ? '/#gallery' : '/code/'}">${active === 'code' ? 'Open 3D gallery' : 'Browse code'} ${svgIcon('up')}</a>
+      <a class="button line-button header-cta" href="${active === 'code' ? '/gallery/' : '/code/'}">${active === 'code' ? 'Open 3D gallery' : 'Browse code'} ${svgIcon('up')}</a>
     </header>`
 }
 
@@ -881,7 +884,7 @@ function guide({ released, indexable, cssFiles, jsFile }) {
 }
 
 function renderCodeIndexHtml({ released, walkthroughs, index, indexable, figure, cssFiles, jsFile }) {
-  const techniques = index.examples.filter(e => e.tags.includes('technique'))
+  const techniques = index.examples.filter(e => e.tags.includes('technique') && packaged(e))
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -990,7 +993,7 @@ function renderCodeIndexHtml({ released, walkthroughs, index, indexable, figure,
           <ul>
             <li><strong>Core &amp; Python examples:</strong> Apache-2.0</li>
             <li><strong>Optional Blender add-on:</strong> GPL-3.0-or-later</li>
-            <li><strong>Five original showcase GLBs:</strong> CC0-1.0</li>
+            <li><strong>Five original showcase GLBs, Dove Wash, and the Saltline town and characters:</strong> CC0-1.0</li>
             ${figure ? `<li><strong>Pump Vault character (Bane):</strong> ${escapeHtml(BANE_NOTICE)}</li>` : ''}
           </ul>
         </aside>
@@ -1022,7 +1025,7 @@ function renderCodeIndexHtml({ released, walkthroughs, index, indexable, figure,
       <section class="ruled code-section" id="techniques" aria-labelledby="techniques-title">
         <div class="section-intro">
           <div class="overline">Smaller focused studies</div>
-          <h2 id="techniques-title">Ten technique programs <em>to learn one skill.</em></h2>
+          <h2 id="techniques-title">Technique programs <em>to learn one skill.</em></h2>
           <p>Start with a focused technique study when you want to see one capability — like a bench with far levels, a rigged character (<code>example:surveyor</code>) or exact solid fillets — in a single small file. All ${index.examples.length} examples are also indexed in <a class="inline-link" href="/examples-index.v1.json">/examples-index.v1.json</a>.</p>
         </div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Technique examples">
@@ -1372,7 +1375,7 @@ function render404Html({ walkthroughs, exampleCount, indexable, cssFiles, jsFile
 }
 
 function renderCodeIndexMarkdown({ released, walkthroughs, index, figure }) {
-  const techniques = index.examples.filter(e => e.tags.includes('technique'))
+  const techniques = index.examples.filter(e => e.tags.includes('technique') && packaged(e))
   const lines = [
     '# Greenware · Code Walkthroughs',
     '',
@@ -1386,6 +1389,8 @@ function renderCodeIndexMarkdown({ released, walkthroughs, index, figure }) {
     '',
     '- Core & Python examples: Apache-2.0. Optional Blender add-on: GPL-3.0-or-later.',
     '- Five original showcase GLBs (Aurelian 6-arch, Aurelian 3-arch, Meridian Anchorage, Gallery of Tides, Pump Vault environment): CC0-1.0 Universal',
+    '- Dove Wash with its Kestrel motorcycle: CC0-1.0 Universal',
+    '- Saltline town and its characters Redline and Afterglow: CC0-1.0 Universal',
   ]
   if (figure) {
     lines.push(`- Pump Vault character (Bane): ${BANE_NOTICE}`)
@@ -1491,7 +1496,7 @@ function renderWalkthroughMarkdown({ released, walkthrough, figure }) {
 }
 
 export function buildLlmsTxt({ released, walkthroughs, index, figure }) {
-  const techniques = index.examples.filter(e => e.tags.includes('technique'))
+  const techniques = index.examples.filter(e => e.tags.includes('technique') && packaged(e))
   const lines = [
     '# Greenware',
     '',
@@ -1508,6 +1513,8 @@ export function buildLlmsTxt({ released, walkthroughs, index, figure }) {
     '',
     `- Software and Python example programs: Apache-2.0 (${LICENSE_CODE_URL})`,
     `- Original showcase GLBs (Aurelian 6-arch, Aurelian 3-arch, Meridian Anchorage, Gallery of Tides, Pump Vault environment): CC0-1.0 Universal (${LICENSE_ART_URL})`,
+    `- Dove Wash with its Kestrel motorcycle: CC0-1.0 Universal (${LICENSE_ART_URL})`,
+    `- Saltline town and its characters Redline and Afterglow: CC0-1.0 Universal (${LICENSE_ART_URL})`,
     `- Third-party notices and fonts: ${ORIGIN}/identity/notices.txt`,
   ]
   if (figure) {
@@ -1532,7 +1539,7 @@ export function buildLlmsTxt({ released, walkthroughs, index, figure }) {
     '',
     '## Machine-Readable Index',
     '',
-    `- [Examples index v1 (JSON)](${ORIGIN}/examples-index.v1.json): Structured catalog of all ${index.examples.length} examples (4 showcase, ${techniques.length} technique, ${index.examples.length - 4 - techniques.length} scene components) with copyable CLI commands, required extras, GLB metadata, licenses and OS/editor support matrix.`,
+    `- [Examples index v1 (JSON)](${ORIGIN}/examples-index.v1.json): Structured catalog of all ${index.examples.length} examples with CLI copy commands, required extras, GLB metadata, licenses and OS/editor support matrix.`,
     '',
     '## Technique Studies (Quick Copy)',
     '',
@@ -1641,7 +1648,8 @@ export function buildExamplesIndexJson({ released, walkthroughs, index, models, 
           title: row.title,
           category: categoryOf(row.tags),
           entry: `examples/${row.entry}`,
-          copyCommand: `greenware examples --copy ${row.id} --out programs`,
+          copyCommand: packaged(row) ? `greenware examples --copy ${row.id} --out programs` : null,
+          ...(packaged(row) ? {} : { availability: `Not in Greenware ${version}. Read it in the repository until the next release.`, sourceUrl: `${REPO_BLOB}examples/${row.entry}` }),
           description: row.description,
           edit: row.edit,
           ...(row.note ? { note: row.note } : {}),
@@ -1838,6 +1846,20 @@ export function enrichHomeHtml(html, { released = false, indexable, figure = tru
               <a class="text-link" href="${c.codePath}">${escapeHtml(c.codeLabel)} ${svgIcon('up')}</a>
               <a class="text-link" data-files="${c.key}" href="/models/${c.downloadFile}" download="${c.downloadName}" aria-label="${escapeHtml(c.downloadAria)}">${escapeHtml(c.downloadLabel)} ${svgIcon('down')}</a>
             </div>
+          </article>`).concat(`<article class="entry">
+            <a href="/saltline/">
+              <div class="picture">
+                <img src="/stills/saltline-800.webp" alt="Two fighters in a sunlit street that runs down to a harbour" width="800" height="564" loading="lazy">
+                <span class="chip">Seaside town</span>
+              </div>
+              <h3>Saltline ${svgIcon('up')}</h3>
+            </a>
+            <p>Walk, run and spar through a hillside town above a working harbour.</p>
+            <p class="license-note">CC0-1.0 art · Apache-2.0 code</p>
+            <div class="entry-meta">
+              <a class="text-link" href="/saltline/">Play ${svgIcon('arrow')}</a>
+              <a class="text-link" href="/gallery/?code#item/example%3Asaltline">Code ${svgIcon('up')}</a>
+            </div>
           </article>`).join('\n          ')
 
   const staticComparison = `${formatNumber(models.sparse.triangles)} triangles (3 arches, ${formatMb(models.sparse.bytes)}) vs ${formatNumber(models.aurelian.triangles)} triangles (6 arches, ${formatMb(models.aurelian.bytes)}) · ${models.aurelian.primitives} mesh primitives. Both builds come from aurelian.gw.py.`
@@ -1859,9 +1881,9 @@ export function enrichHomeHtml(html, { released = false, indexable, figure = tru
     ['4. Copy Aurelian into your project', 'greenware examples --copy example:aurelian --out my-models/programs'],
   ].map(([label, cmd]) => `<p>${escapeHtml(label)}</p><code>${escapeHtml(cmd)}</code>`).join('')
 
-  const staticHeroCounter = figure ? '01 / 03' : '01 / 02'
+  const staticHeroCounter = figure ? '01 / 04' : '01 / 03'
   const staticClosingLicense =
-    'The core and Python examples use <strong>Apache-2.0</strong>. The optional Blender add-on uses GPL-3.0-or-later. The five original showcase GLBs (Aurelian 6-arch and 3-arch, Meridian Anchorage, Gallery of Tides and The Pump Vault environment) are <strong>CC0-1.0</strong>. ' +
+    'The core and Python examples use <strong>Apache-2.0</strong>. The optional Blender add-on uses GPL-3.0-or-later. The five original showcase GLBs (Aurelian 6-arch and 3-arch, Meridian Anchorage, Gallery of Tides and The Pump Vault environment), Dove Wash, and the Saltline town and characters are <strong>CC0-1.0</strong>. ' +
     (figure
       ? 'Bane is fan art of a third-party character, not affiliated with or endorsed by its owner, and is excluded from both licenses. '
       : 'Brand marks including the Sprout logo, supplied references and presentation films and audio stay outside CC0-1.0. ') +

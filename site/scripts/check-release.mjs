@@ -4,15 +4,18 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { ORIGIN, variant, released } from './variant.mjs'
+import { ORIGIN, variant, released, unreleased } from './variant.mjs'
 import { loadWalkthroughs, WALKTHROUGH_SPECS } from './site-pages.mjs'
 import { readExampleIndex } from './excerpts.mjs'
 
 import { checkedWorkshops, workshopMode } from './workshops.mjs'
+import { displaySources } from './sources.mjs'
 const workshops = workshopMode()
 const { indexable, figure } = variant()
 const digest = buf => createHash('sha256').update(buf).digest('hex')
-const read = file => readFileSync('build/' + file)
+// Another folder can be checked while build/ is on show.
+const build = process.env.GREENWARE_SITE_BUILD ?? 'build'
+const read = file => readFileSync(build + '/' + file)
 const readText = file => read(file).toString('utf8')
 const record = file => JSON.parse(readFileSync(file, 'utf8'))
 const flags = new Set(process.argv.slice(2))
@@ -33,7 +36,7 @@ function inventory(root) {
   return files.sort()
 }
 
-const files = inventory('build')
+const files = inventory(build)
 
 // Fingerprinted resources can live in a cache for a year. Covers and routes revalidate.
 const rules = readText('_headers').replaceAll('\r', '').trim().split(/\n(?=\/)/)
@@ -74,18 +77,16 @@ const expected = [
 // Only the versioned catalogue may enter the release. Never accept local studies.
 assert(!files.includes('library/studies.json'))
 assert.equal(files.includes('dove/index.html'),workshops)
-expected.push('examples/index.html','library/index.json','library/sources.json')
+expected.push('examples/index.html','gallery/index.html','saltline/index.html','library/index.json','library/sources.json')
 const library = JSON.parse(readText('library/index.json'))
 const catalog = record('../examples/index.json')
 const sources = JSON.parse(readText('library/sources.json'))
-const originals = {}
-for (const [folder,entries] of Object.entries(catalog.workshops)) {
-  for (const entry of entries.filter(name=>name.endsWith('.py'))) {
-    const path = folder + '/' + entry
-    originals[path] = readFileSync('../examples/'+path,'utf8').replaceAll('\r\n','\n')
-  }
-}
-assert.deepEqual(Object.keys(library).sort(),catalog.examples.map(e=>e.id).sort())
+const originals = displaySources()
+const listed = Object.entries(catalog.workshops).flatMap(([folder, names]) => names.filter(n => n.endsWith('.py')).map(n => folder + '/' + n))
+// These two hold mesh data. The page links to them.
+assert.deepEqual(listed.filter(path => !(path in originals)), ['saltline/afterglow_clothing.py', 'saltline/redline_clothing.py'])
+// The reviewed workshops supply the Dove Wash models.
+assert.deepEqual(Object.keys(library).sort(),catalog.examples.filter(e=>!e.entry.startsWith('dove/')).map(e=>e.id).sort())
 const workshop = 'pumpvault/workshop.py'
 assert.deepEqual({...sources,[workshop]:sources[workshop].replace(/(parent\.matrix|\b[prn]) @ (?=self\.matrix|self\.origin|np\.stack)/g,'$1@')},originals)
 const previews = new Set()
@@ -110,7 +111,7 @@ expected.push(...previews)
 const expectedCovers = [
   ...(figure ? ['bane-800', 'bane-1600'] : []),
   'aurelian-800', 'aurelian-1600', 'tides-800', 'tides-1600', 'tides-2304',
-  'gate-960', 'clock-960', 'pump-960', 'port-960',
+  'gate-960', 'clock-960', 'pump-960', 'port-960', 'saltline-800', 'saltline-1600',
 ]
 expected.push('stills/greenware-social.jpg')
 for (const cover of expectedCovers) expected.push('stills/' + cover + '.webp')
@@ -125,6 +126,8 @@ assert(notices.includes('Copyright (c) 2024, Mapbox'), 'Missing Mapbox Earcut co
 assert(notices.includes('Instrukt Labs'), 'Missing Instrukt Labs attribution in notices.txt')
 assert(notices.includes('Apache License, Version 2.0'), 'Missing Apache-2.0 notice in notices.txt')
 assert(notices.includes('CC0 1.0 Universal'), 'Missing CC0-1.0 notice in notices.txt')
+assert(notices.includes('Saltline town with its characters Redline and Afterglow'), 'Missing Saltline art terms in notices.txt')
+assert(notices.includes('Dove Wash with its Kestrel motorcycle'), 'Missing Dove Wash art terms in notices.txt')
 if (figure) {
   assert(/fan art of a third-party character/i.test(notices), 'Missing Bane fan-art notice in notices.txt')
   assert(notices.includes('excluded from CC0-1.0 and Apache-2.0'), 'Missing Bane license exclusion in notices.txt')
@@ -134,26 +137,30 @@ const authoredJsChunks = []
 const uiJsChunks = []
 const expectedAssets = [
   ...(figure ? ['actor'] : []),
-  ...(workshops ? ['dove','dove:css','GLTFLoader','model-bytes','character-passes','dove-figure','figure.model'] : []),
-  'examples', 'explorer', 'explorer:css', 'example-model', 'OrbitControls', 'preload-helper', 'works',
+  ...(workshops ? ['dove', 'dove:css', 'character-passes', 'dove-figure', 'figure.model', 'model-bytes', 'thumb-stick',
+    'collections', 'GLTFLoader', 'three.module'] : ['meshopt_decoder.module']),
+  // Saltline's page carries the WebGPU build of three.js. Its motion data is one file per character.
+  'saltline', 'saltline:css', 'prepare.worker', 'redline:json', 'afterglow:json',
+  // The example pages share one script and the index.
+  'availability', 'examples', 'examples:css', 'example-model', 'OrbitControls', 'modulepreload-polyfill', 'preload-helper', 'works',
   'code', 'flight', 'graphics', 'index', 'library', 'sample', 'tides', 'ui', 'viewer',
   'code:css', 'index:css', 'ui:css',
   'instrument-sans-latin-wght-normal:woff2',
   'newsreader-latin-standard-italic:woff2',
   'ibm-plex-mono-latin-500-normal:woff2',
 ]
-for (const name of expectedAssets) {
+for (const name of new Set(expectedAssets)) {
   const [base, extension = 'js'] = name.split(':')
-  const matches = files.filter(f => new RegExp('^assets/' + base + '-[a-zA-Z0-9_-]{8}\\.' + extension + '$').test(f))
-  assert.equal(matches.length, 1, 'Review the asset list for ' + name)
-  expected.push(matches[0])
-  if (extension === 'js' && base !== 'graphics') {
-    authoredJsChunks.push(matches[0])
+  const matches = files.filter(f => new RegExp('^assets/' + base.replace('.', '\\.') + '-[a-zA-Z0-9_-]{8}\\.' + extension + '$').test(f))
+  assert.equal(matches.length, expectedAssets.filter(n => n === name).length, 'Review the asset list for ' + name)
+  expected.push(...matches)
+  if (extension === 'js' && !(workshops ? ['three.module'] : ['graphics', 'meshopt_decoder.module']).includes(base)) {
+    authoredJsChunks.push(...matches)
     // Three.js Raycaster contains a level selection API key. The loader is vendor code.
-    if (!['tides', 'flight', 'actor', 'GLTFLoader'].includes(base)) uiJsChunks.push(matches[0])
+    if (!['tides', 'flight', 'actor', 'GLTFLoader', 'saltline'].includes(base)) uiJsChunks.push(...matches)
   }
 }
-assert.match(readText(expected.find(f => /^assets\/preload-helper-[a-zA-Z0-9_-]{8}\.js$/.test(f))), /relList.*modulepreload/, 'Missing modulepreload polyfill')
+assert.match(readText(expected.find(f => /^assets\/modulepreload-polyfill-[a-zA-Z0-9_-]{8}\.js$/.test(f))), /relList.*modulepreload/, 'Missing modulepreload polyfill')
 
 // Strict no-leak checks across every emitted text artifact (including full /home/<user>/ paths and emails).
 const leakPattern = /sourceMappingURL=|file:\/\/\/|[a-z]:[\\/]+Users[\\/]|\/(?:home|Users)\/[^/\r\n]+\/|\/\.local\/|projects[\\/]bane|evidence[\\/]M1-10|fixtures[\\/]trial|portrait_eyes\.py|_lay_strands|studies[\\/]reduce|studies[\\/]finish21|\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/i
@@ -172,7 +179,7 @@ if (!figure) {
 
 // Truthful preview wording and plain-words checks across all authored site content and authored JS bundles.
 const authoredTextFiles = [
-  'examples/index.html', ...(workshops ? ['dove/index.html'] : []),
+  'examples/index.html', 'gallery/index.html', 'saltline/index.html', ...(workshops ? ['dove/index.html'] : []),
   'index.html', '404.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'examples-index.v1.json',
   'docs/index.html', 'docs.md',
   'code/index.html', 'code.md',
@@ -297,6 +304,11 @@ for (const page of ['index.html', 'code/index.html', 'llms.txt']) {
   assert(readText(page).includes(released() ? 'python -m pip install greenware' : `./wheels/greenware-${expectedVersion}-py3-none-any.whl`), page)
 }
 assert.equal(examplesApi.examples.length, sourceIndex.examples.length, 'examples-index.v1.json count mismatch')
+// A command that the installable version cannot run must not be offered.
+for (const row of examplesApi.examples)
+  assert.equal(row.copyCommand === null, unreleased(expectedVersion).includes(row.entry.split('/')[1]), row.id)
+for (const page of files.filter(f => /\.(html|md|txt)$/.test(f)))
+  for (const name of unreleased(expectedVersion)) assert(!readText(page).includes('--copy example:' + name), page + ' offers ' + name)
 const cc0Downloads = examplesApi.downloads.filter(d => d.license === 'CC0-1.0')
 assert.equal(cc0Downloads.length, 5, 'Expected exactly 5 CC0-1.0 original showcase downloads')
 if (figure) {
@@ -322,7 +334,7 @@ for (const w of liveWalkthroughs) {
 
 // Validate every staged GLB binary, gzip stream, digest, triangle/primitive/clip/joint count and no-leak rule.
 let raw = 0, packed = 0
-const expectedModels = [...(figure ? ['figure'] : []), 'vault', 'tides', 'aurelian', 'dock', 'sparse']
+const expectedModels = [...(figure ? ['figure'] : []), 'vault', 'tides', 'aurelian', 'dock', 'sparse', 'saltline', 'redline', 'afterglow', ...(workshops ? ['wash', 'runoff'] : [])]
 for (const key of expectedModels) {
   const item = record('src/data/' + key + '.model.json')
   assert.match(item.sha256, /^[a-f0-9]{64}$/)

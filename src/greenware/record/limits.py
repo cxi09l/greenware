@@ -55,8 +55,7 @@ AUTHOR_LIMITS = {
     "program_bytes": ("bytes", "size of one program file"),
     "mesh_vertices": ("vertices", "vertices in one mesh() part"),
     "mesh_triangles": ("triangles", "triangles in one mesh() part"),
-    "part_triangles": ("triangles", "triangles one drawn round part or sweep may have, worked out "
-                                    "from its arguments before it is drawn"),
+    "part_triangles": ("triangles", "triangles one drawn round part or sweep may have, checked before drawing"),
     "outline_points": ("points", "points in one outline, sweep path or revolve profile"),
     "round_sides": ("sides", "sides, rings or segments asked of one round part (cylinder, stem, sphere, ellipsoid, "
                              "capsule, revolve)"),
@@ -69,19 +68,18 @@ AUTHOR_LIMITS = {
     "skin": ("calls", "skin() calls per asset", "pass a list of groups that share one weighting rule"),
     "inside": ("calls", "inside() checks per asset", "pass a list of groups for a single fit check"),
     "hull_points": ("corners", "corners of a hull collision shape",
-                    "a larger hull is reduced to this many, and refused if the reduced hull would stand out more than "
+                    "a larger one is reduced to this many, and refused if that stands out more than "
                     "{growth_mm:g} mm for each metre of the group's longest side (never less than {least_mm:g} mm)"),
     "texture_dim": ("pixels", "width or height of one embedded texture"),
     "texture_bytes": ("bytes", "size of one embedded PNG texture"),
-    "binary_bytes": ("bytes", "size of the bundle's <asset>.parts.bin, which holds mesh() arrays and textures"),
+    "binary_bytes": ("bytes", "size of <asset>.parts.bin, which holds mesh() arrays and textures"),
     "mass_kg": ("kg", "an asset's mass, gameplay(mass_kg=...)"),
     "project_bytes": ("bytes", "a project's own data, gameplay(project=...), as JSON"),
     "scene_assets": ("assets", "distinct assets in one scene"),
     "scene_placements": ("placements", "placements in one scene"),
     "edit_replacements": ("replacements", "replacements in one edit"),
     "source_lines": ("lines", "lines one source answer shows around find or line"),
-    "source_chars": ("characters", "characters one source answer shows; with no find and no line, the whole program "
-                                   "up to this size"),
+    "source_chars": ("characters", "characters one source answer shows; a whole program if it fits"),
 }
 
 
@@ -90,9 +88,9 @@ def author_limits() -> dict[str, str]:
     first the program's time limit, as program_seconds."""
     from greenware.run.native import TIMEOUT_S
 
-    rows = {"program_seconds": f"time one program may run: at most {TIMEOUT_S} s; a program still running then is stopped and "
-                      "the build refused (PROGRAM_TIMEOUT). Each asset a scene places is run with this time of its own. Drawing the "
-                      "parts whose colours or values come from a function, at each level, and calling it, count within it"}
+    rows = {"program_seconds": f"time one program may run: at most {TIMEOUT_S} s, then it is stopped and the build refused "
+                               "(PROGRAM_TIMEOUT). Each asset a scene places has this time of its own. Drawing parts "
+                               "coloured by a function counts, at each level"}
     for key, (unit, words, *note) in AUTHOR_LIMITS.items():
         value = LIMITS[key]
         shown = f"{value:g}" if isinstance(value, float) and value < 1 else f"{int(value):,}"
@@ -127,13 +125,12 @@ def _operation_limits() -> dict[str, str]:
         "picture_size": f"one view's side: from {MIN_SIDE} to {MAX_SIDE:,} pixels, and at most "
                         f"{MAX_SHEET_PIXELS:,} pixels on one sheet",
         "picture_seconds": f"time to draw one view: {DEFAULT_TIMEOUT_S:g} s, unless GREENWARE_VIEW_CELL_TIMEOUT_S "
-                           "(or, without it, GREENWARE_VIEW_TIMEOUT_S) sets another",
+                           "(or else GREENWARE_VIEW_TIMEOUT_S) sets another",
         "levels": f"levels in asset.levels(count=...), level 0 included: from {least} to {most}",
         "value_slots": f"named value slots (TEXCOORD_1 to TEXCOORD_{SETS[-1]}): at most {2 * len(SETS)}, one of them "
                        "taken by part and two more by behaviour('wind'). Only level_slide enables TEXCOORD_4, "
                        "giving eight in total and using three for motion",
-        "engine_seconds": f"time one engine process may run in matrix: {engines}; update runs {updated} only, with "
-                          "the same times",
+        "engine_seconds": f"time one engine process may run in matrix: {engines}; update runs {updated} only",
         "discover_ids": f"entries discover gives in full for one ids request: at most {MAX_DETAIL_IDS}; the rest are "
                         "named in omitted_ids",
     }
