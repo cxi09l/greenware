@@ -47,6 +47,21 @@
       "terminal.py",
       "viaduct.gw.py"
     ],
+    "dove": [
+      "README.md",
+      "bajada.gw.py",
+      "culvert.gw.py",
+      "dove.scene.gw.py",
+      "joshua.gw.py",
+      "kestrel.gw.py",
+      "scrub.gw.py",
+      "trestle.gw.py",
+      "wash_land.py",
+      "wash_paving.py",
+      "wash_plants.py",
+      "wash_rock.py",
+      "wash_surfaces.py"
+    ],
     "frostwater": [
       "README.md",
       "bridge.gw.py",
@@ -129,6 +144,73 @@
       "ridge_lake.scene.gw.py",
       "spruce.gw.py",
       "valley.py"
+    ],
+    "saltline": [
+      "README.md",
+      "afterglow.gw.py",
+      "afterglow_clothing.py",
+      "agave.gw.py",
+      "arch.py",
+      "barista.gw.py",
+      "bridge.gw.py",
+      "cafe.gw.py",
+      "cafe_table.gw.py",
+      "clearance.py",
+      "container.gw.py",
+      "costume.py",
+      "coupe.gw.py",
+      "crane.gw.py",
+      "daffodils.gw.py",
+      "distance.py",
+      "eyes.py",
+      "figure.py",
+      "figures.py",
+      "flora.py",
+      "flowers.gw.py",
+      "freighter.gw.py",
+      "hair.py",
+      "hand.py",
+      "harbor_block.gw.py",
+      "head.py",
+      "headform.py",
+      "kerb_pine.gw.py",
+      "kit.py",
+      "lamp.gw.py",
+      "launch.gw.py",
+      "layout.py",
+      "maritime.py",
+      "marks.py",
+      "motoring.py",
+      "opposition.py",
+      "outfits.py",
+      "pack.py",
+      "palette.py",
+      "pedestrian.gw.py",
+      "pine.gw.py",
+      "planter_box.gw.py",
+      "planter_wall.gw.py",
+      "pontoon.gw.py",
+      "quay.gw.py",
+      "redline.gw.py",
+      "redline_clothing.py",
+      "refit.py",
+      "relief.py",
+      "roof_shade.gw.py",
+      "saltline.scene.gw.py",
+      "sculpt.py",
+      "skyline.gw.py",
+      "sloop.gw.py",
+      "stair.gw.py",
+      "street.gw.py",
+      "street_pine.gw.py",
+      "textures.py",
+      "townhouse.gw.py",
+      "trousers.py",
+      "truck.gw.py",
+      "upper_house.gw.py",
+      "wardrobe.py",
+      "warehouse.gw.py",
+      "wires.gw.py"
     ],
     "solid_edges": [
       "README.md",
@@ -742,6 +824,344 @@
       "tags": ["asset", "component", "space", "architecture", "cargo", "city"],
       "description": "Habitation, cargo bays and an approach strip along the dock edge.",
       "edit": "Change the rhythm of the bays and inspect the quay junctions."
+    },
+    {
+      "id": "example:dove",
+      "title": "Dove Wash",
+      "entry": "dove/dove.scene.gw.py",
+      "tags": ["scene", "technique", "desert", "terrain", "landscape", "road", "plants"],
+      "description": "Joshua trees and flowering scrub on an eroded desert wash, with a road over a culvert.",
+      "edit": "Set runoff to 1 for the first rain. Edit wash_land.py for the shape of the ground and planting."
+    },
+    {
+      "id": "example:dove/bajada",
+      "title": "Wash terrain",
+      "entry": "dove/bajada.gw.py",
+      "tags": ["asset", "component", "desert", "terrain", "landscape", "road", "rock"],
+      "description": "An eroded alluvial fan with rock outcrops, scree, small plants and a road.",
+      "edit": "Edit wash_rock.py for the outcrops, wash_surfaces.py for the maps or wash_paving.py for the road."
+    },
+    {
+      "id": "example:dove/culvert",
+      "title": "Concrete culvert",
+      "entry": "dove/culvert.gw.py",
+      "tags": ["asset", "component", "desert", "road", "concrete", "drainage"],
+      "description": "A weathered concrete culvert that carries the road over the wash.",
+      "edit": "Edit the barrel, wing walls and stains in culvert.gw.py."
+    },
+    {
+      "id": "example:dove/joshua",
+      "title": "Joshua tree",
+      "entry": "dove/joshua.gw.py",
+      "tags": ["asset", "component", "desert", "plants", "vegetation", "tree"],
+      "description": "A forking Joshua tree with leaf rosettes, shaggy bark and simpler distant versions.",
+      "edit": "Change the branching and rosettes in joshua.gw.py."
+    },
+    {
+      "id": "example:dove/kestrel",
+      "title": "Kestrel 450",
+      "entry": "dove/kestrel.gw.py",
+      "tags": ["asset", "component", "vehicle", "motorcycle"],
+      "description": "A twin-cylinder street motorcycle with exposed coil springs and rolling wheels.",
+      "edit": "Edit the frame, tank and wheels in kestrel.gw.py."
+    },
+    {
+      "id": "example:dove/scrub",
+      "title": "Desert scrub",
+      "entry": "dove/scrub.gw.py",
+      "tags": ["asset", "component", "desert", "plants", "vegetation", "shrub"],
+      "description": "A flowering desert shrub with fine stems and simpler distant versions.",
+      "edit": "Change the stems, leaves and flowers in scrub.gw.py."
+    },
+    {
+      "id": "example:dove/trestle",
+      "title": "Wash bridge",
+      "entry": "dove/trestle.gw.py",
+      "tags": ["asset", "component", "desert", "road", "bridge", "steel"],
+      "description": "A steel truss crossing with a paved deck.",
+      "edit": "Edit the truss bays and deck in trestle.gw.py."
+    },
+    {
+      "id": "example:saltline",
+      "title": "Saltline",
+      "entry": "saltline/saltline.scene.gw.py",
+      "tags": ["scene", "showcase", "town", "coast"],
+      "description": "A seaside town on a hill above a working harbour: terraced shops, pines and flowers, a marina, gantry cranes and a container ship. The same scene the player walks through.",
+      "edit": "Move or add placements in layout.py."
+    },
+    {
+      "id": "example:saltline/afterglow",
+      "title": "Afterglow",
+      "entry": "saltline/afterglow.gw.py",
+      "tags": ["asset", "showcase", "character", "skinning"],
+      "description": "An original stylized character with a humanoid skeleton, custom face, hair and a fitted swappable outfit.",
+      "edit": "Adjust the body landmarks in marks.py, the cut in trousers.py, or the chest and zip in refit.py.",
+      "requires": ["skin"]
+    },
+    {
+      "id": "example:saltline/redline",
+      "title": "Redline",
+      "entry": "saltline/redline.gw.py",
+      "tags": ["asset", "showcase", "character", "skinning"],
+      "description": "An original stylized character with a humanoid skeleton, custom face, hair and a fitted swappable outfit.",
+      "edit": "Adjust the body landmarks in marks.py or the garment fit in the clothing program.",
+      "requires": ["skin"]
+    },
+    {
+      "id": "example:saltline/street_pine",
+      "title": "Leaning street pine",
+      "entry": "saltline/street_pine.gw.py",
+      "tags": ["asset", "component", "plant", "vegetation"],
+      "description": "An old pine with plated bark and needle tufts, leaning out of a corner planter.",
+      "edit": "Change height, reach and spread."
+    },
+    {
+      "id": "example:saltline/pine",
+      "title": "Umbrella pine",
+      "entry": "saltline/pine.gw.py",
+      "tags": ["asset", "component", "plant", "vegetation"],
+      "description": "A pavement pine in a stone bed.",
+      "edit": "Change height and crown width."
+    },
+    {
+      "id": "example:saltline/kerb_pine",
+      "title": "Kerb pine",
+      "entry": "saltline/kerb_pine.gw.py",
+      "tags": ["asset", "component", "plant", "vegetation"],
+      "description": "A tall pine arching back over the road.",
+      "edit": "Change height and reach."
+    },
+    {
+      "id": "example:saltline/agave",
+      "title": "Agave",
+      "entry": "saltline/agave.gw.py",
+      "tags": ["asset", "component", "plant", "vegetation"],
+      "description": "A rosette agave with channelled, pale-edged blades.",
+      "edit": "Change blade size and count."
+    },
+    {
+      "id": "example:saltline/flowers",
+      "title": "Window box",
+      "entry": "saltline/flowers.gw.py",
+      "tags": ["asset", "component", "plant", "vegetation"],
+      "description": "Bougainvillea or vines spilling from a terracotta box on a rail, a ledge or a bed.",
+      "edit": "Pick mount, size, lushness and whether it flowers."
+    },
+    {
+      "id": "example:saltline/daffodils",
+      "title": "Daffodil pot",
+      "entry": "saltline/daffodils.gw.py",
+      "tags": ["asset", "component", "plant", "vegetation"],
+      "description": "Yellow flowers in a limestone pot.",
+      "edit": "Change the pot radius and stem count."
+    },
+    {
+      "id": "example:saltline/planter_wall",
+      "title": "Terrace bed",
+      "entry": "saltline/planter_wall.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "A squared stone planting bed with a base course, coping, piers and iron rail.",
+      "edit": "Change length, depth, wall and rail height, and the step beside it."
+    },
+    {
+      "id": "example:saltline/planter_box",
+      "title": "Planter",
+      "entry": "saltline/planter_box.gw.py",
+      "tags": ["asset", "component", "prop"],
+      "description": "A square terracotta planter.",
+      "edit": "Change side and height."
+    },
+    {
+      "id": "example:saltline/cafe",
+      "title": "Corner café",
+      "entry": "saltline/cafe.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "A lit bar under a blue blind with balconies above.",
+      "edit": "Change width, bay pattern and blind colour."
+    },
+    {
+      "id": "example:saltline/cafe_table",
+      "title": "Café table",
+      "entry": "saltline/cafe_table.gw.py",
+      "tags": ["asset", "component", "furniture"],
+      "description": "A round table with a cup, a glass and chairs.",
+      "edit": "Change the radius and number of chairs."
+    },
+    {
+      "id": "example:saltline/townhouse",
+      "title": "Townhouse",
+      "entry": "saltline/townhouse.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "A terraced shop or house on a stone plinth, with a stoop and railed balconies.",
+      "edit": "Change width, floors, shop front, stone and roof."
+    },
+    {
+      "id": "example:saltline/upper_house",
+      "title": "Landing shop",
+      "entry": "saltline/upper_house.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "The shop at the head of the stair.",
+      "edit": "Change width."
+    },
+    {
+      "id": "example:saltline/roof_shade",
+      "title": "Roof shades",
+      "entry": "saltline/roof_shade.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "Two sailcloth shades over a railed roof terrace.",
+      "edit": "Change width, depth and height."
+    },
+    {
+      "id": "example:saltline/stair",
+      "title": "Broad stair",
+      "entry": "saltline/stair.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "A stone stair with cheek walls, handrails and landing.",
+      "edit": "Change the number of steps and width."
+    },
+    {
+      "id": "example:saltline/street",
+      "title": "High street",
+      "entry": "saltline/street.gw.py",
+      "tags": ["asset", "component", "terrain"],
+      "description": "Road, flagged pavements, kerbs and markings down the hill.",
+      "edit": "Change flag size; the course comes from layout.py."
+    },
+    {
+      "id": "example:saltline/wires",
+      "title": "Overhead cables",
+      "entry": "saltline/wires.gw.py",
+      "tags": ["asset", "component", "prop"],
+      "description": "Cables strung between the street lamps.",
+      "edit": "Change sag and crossarm inset."
+    },
+    {
+      "id": "example:saltline/lamp",
+      "title": "Street lamp",
+      "entry": "saltline/lamp.gw.py",
+      "tags": ["asset", "component", "prop"],
+      "description": "A swan-necked lamp with a domed hood.",
+      "edit": "Change height, reach and brasswork."
+    },
+    {
+      "id": "example:saltline/coupe",
+      "title": "Hatchback",
+      "entry": "saltline/coupe.gw.py",
+      "tags": ["asset", "component", "vehicle"],
+      "description": "A small rounded car.",
+      "edit": "Change paint, length, width and height."
+    },
+    {
+      "id": "example:saltline/truck",
+      "title": "Delivery truck",
+      "entry": "saltline/truck.gw.py",
+      "tags": ["asset", "component", "vehicle"],
+      "description": "A short truck stacked with produce crates.",
+      "edit": "Change size, bed length and paint."
+    },
+    {
+      "id": "example:saltline/pedestrian",
+      "title": "Townsperson",
+      "entry": "saltline/pedestrian.gw.py",
+      "tags": ["asset", "component", "character", "prop"],
+      "description": "A passer-by in mid-stride.",
+      "edit": "Pick one of four outfits and a height."
+    },
+    {
+      "id": "example:saltline/barista",
+      "title": "Barista",
+      "entry": "saltline/barista.gw.py",
+      "tags": ["asset", "component", "character", "prop"],
+      "description": "Café staff in an apron.",
+      "edit": "Pick the figure and height."
+    },
+    {
+      "id": "example:saltline/freighter",
+      "title": "Container ship",
+      "entry": "saltline/freighter.gw.py",
+      "tags": ["asset", "component", "vehicle", "boat"],
+      "description": "A small container ship with bridge, boats and cargo.",
+      "edit": "Change length, beam, freeboard and cargo bays."
+    },
+    {
+      "id": "example:saltline/launch",
+      "title": "Harbour launch",
+      "entry": "saltline/launch.gw.py",
+      "tags": ["asset", "component", "vehicle", "boat"],
+      "description": "A launch with a saloon and bridge.",
+      "edit": "Change length, beam and hull colour."
+    },
+    {
+      "id": "example:saltline/sloop",
+      "title": "Sloop",
+      "entry": "saltline/sloop.gw.py",
+      "tags": ["asset", "component", "vehicle", "boat"],
+      "description": "A cruising sloop under mainsail and jib.",
+      "edit": "Change length, mast height and hull colour."
+    },
+    {
+      "id": "example:saltline/container",
+      "title": "Cargo container",
+      "entry": "saltline/container.gw.py",
+      "tags": ["asset", "component", "prop"],
+      "description": "A corrugated shipping container.",
+      "edit": "Change length, height and paint."
+    },
+    {
+      "id": "example:saltline/crane",
+      "title": "Gantry crane",
+      "entry": "saltline/crane.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "A red ship-to-shore crane with its boom raised.",
+      "edit": "Change gauge, girder height, apex and boom."
+    },
+    {
+      "id": "example:saltline/quay",
+      "title": "Quay and cargo pier",
+      "entry": "saltline/quay.gw.py",
+      "tags": ["asset", "component", "architecture", "terrain"],
+      "description": "The shore quay, apron and working pier.",
+      "edit": "The plan rectangles are in layout.py."
+    },
+    {
+      "id": "example:saltline/pontoon",
+      "title": "Marina pontoon",
+      "entry": "saltline/pontoon.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "A planked float with piles, gangway and mooring lines.",
+      "edit": "Change width and length."
+    },
+    {
+      "id": "example:saltline/warehouse",
+      "title": "Transit shed",
+      "entry": "saltline/warehouse.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "A shed with a row of roller doors.",
+      "edit": "Change width, length, height and doors."
+    },
+    {
+      "id": "example:saltline/harbor_block",
+      "title": "Waterfront block",
+      "entry": "saltline/harbor_block.gw.py",
+      "tags": ["asset", "component", "architecture"],
+      "description": "A plain block of windows for the harbour front.",
+      "edit": "Change floors, width, depth and tint."
+    },
+    {
+      "id": "example:saltline/bridge",
+      "title": "Strait bridge",
+      "entry": "saltline/bridge.gw.py",
+      "tags": ["asset", "component", "architecture", "distant"],
+      "description": "The long white crossing with one arch.",
+      "edit": "Change span, rise and length."
+    },
+    {
+      "id": "example:saltline/skyline",
+      "title": "Far shore",
+      "entry": "saltline/skyline.gw.py",
+      "tags": ["asset", "component", "architecture", "distant"],
+      "description": "Waterfront blocks and hill towers across the strait.",
+      "edit": "Change spread and spire height."
     }
   ]
 }

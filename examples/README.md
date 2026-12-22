@@ -16,6 +16,8 @@ greenware build --program programs/trailstop/bench.gw.py --out studies
 [Aurelian](aurelian/README.md) and its [berth](berth/README.md), or [the Pump Vault](pumpvault/README.md).
 The vault is the environment only. Its character is a separate optimized model.
 
+[Saltline](saltline/README.md) is the largest workshop: a town, its harbour and two characters.
+
 **Technique** examples keep a task easy to follow. Use the surveyor to learn a costume swap,
 the truck to revise wheel clearance and the bench to check a first build. Use them for the
 implementation detail they teach.
@@ -41,6 +43,8 @@ build requirements and how to keep several revisions. From the checkout, read th
 | [The Pump Vault](pumpvault/README.md) | Repeat a brick arch, bridge and iron pump over a tidal channel |
 | [Aurelian](aurelian/aurelian.gw.py) | Hull curves, illuminated spars and a skyline on an open-frame starship |
 | [Meridian Anchorage](berth/README.md) | Orbital docking cradles, passage clearances and navigation gates |
+| [Dove Wash](dove/README.md) | A desert wash with Joshua trees, a culvert, a steel bridge and a motorcycle |
+| [Saltline](saltline/README.md) | A seaside town with a working harbour and two clothed characters with swappable outfits |
 | [Surveyor](surveyor/README.md) | Change a worker's stride, removable clothing and signal animation |
 | [Cast emblem](mark/emblem.gw.py) | Shape the curved strokes and rolled edges of a green badge |
 

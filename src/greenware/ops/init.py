@@ -63,7 +63,7 @@ class InitResult(BaseModel):
         if self.harness:
             lines.append(f"{'harness':<10} {self.harness}: the greenware MCP server is configured")
         if any(f.endswith("/SKILL.md") for f in self.files):
-            lines.append(f"{'skills':<10} author, refine, check and remix skills installed, plus rigging and retopology")
+            lines.append(f"{'skills':<10} author, refine, check and remix skills installed, plus rigging, retopology and characters")
         if GUIDE in self.files:
             lines.append(f"{'guide':<10} {GUIDE}: what this folder is and how to work in it")
         import re
@@ -124,7 +124,7 @@ def guide_text(skill_roots: list[str], skills: list[tuple[str, str]], python: st
         "Use `sheet` on the CLI for far levels and `measure` for sizes and gaps. Before delivery, `check` rebuilds",
         "and compares. Use `matrix` to verify imports in the target engines.",
         "",
-        "Edit from the intended bundle's source ID. Read UTF-8 and refresh outdated pictures.",
+        "Edit from the intended bundle's source ID. Read UTF-8 and refresh outdated pictures. "
         "For `UNTRUSTED_PROGRAM`, review the source with the owner before allowing execution.",
         "For missing or wrong `next:` or conflicting views, log steps in `notes.md` in `.greenware/` and tell the user.",
         "",
@@ -159,6 +159,7 @@ SKILL_USES = {
     "greenware-check-asset": "the checks before an asset is delivered.",
     "greenware-rig-animate": "pivots, weights, contacts, animation and motion checks.",
     "greenware-retopologize": "replacement loops, attribute transfer and pose-aware reduction.",
+    "greenware-humanoid": "clothed characters, their rig, outfits and motion.",
     "greenware-remix-asset": "a new asset or scene from a reviewed revision in a private collection.",
 }
 

@@ -54,8 +54,8 @@ The default merges by material. Use `merge="group"` for a slot per group with on
   reports the density each group gets under `uvs`.
 - **Moving surfaces.** Plan the pivot, seams and support loops while blocking out. Keep the detailed
   source. Open `greenware-rig-animate` for weights, joint controls, clothing and contact, and
-  `greenware-retopologize` to replace loops or simplify a moving mesh for play. Use a bent test pose
-  before packing a texture sheet.
+  `greenware-retopologize` to replace loops or simplify a moving mesh for play. Open `greenware-humanoid`
+  for a clothed character. Use a bent test pose before packing a texture sheet.
 - **Relief.** Try a linear RGB tangent map with positive Y up as `normal_map`. Test a grazing light on
   the seams. Use one linear image for both `occlusion_map` and `mr_map` when it carries occlusion in
   red, roughness in green and metallic in blue. Keep light and shadow out of the sRGB base color.

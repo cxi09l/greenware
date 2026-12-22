@@ -19,6 +19,10 @@ REQUIRED_WHEEL_DATA = {
     "greenware/guide/skills/greenware-author-asset/references/program-contract.md",
     "greenware/guide/skills/greenware-check-asset/SKILL.md",
     "greenware/guide/skills/greenware-check-asset/references/verification-and-importers.md",
+    "greenware/guide/skills/greenware-humanoid/SKILL.md",
+    "greenware/guide/skills/greenware-humanoid/references/motion.md",
+    "greenware/guide/skills/greenware-humanoid/references/retopology.md",
+    "greenware/guide/skills/greenware-humanoid/references/secondary-motion.md",
     "greenware/guide/skills/greenware-refine-asset/SKILL.md",
     "greenware/guide/skills/greenware-refine-asset/references/editing-and-revisions.md",
     "greenware/guide/skills/greenware-retopologize/SKILL.md",
@@ -159,13 +163,13 @@ def test_clean_non_editable_wheel_install_works_outside_repo(tmp_path):
     assert len(result["skills"]) == 3 and result["technique_count"] >= 4 and result["has_capabilities"]
     assert ".claude/skills/greenware-author-asset/SKILL.md" in result["init_files"]
     assert ".agents/skills/greenware-author-asset/SKILL.md" in result["init_files"]
-    # A fresh author workspace exposes three primary and two specialist skills.
-    # Each has both its entry URI and a SKILL.md URI. Four reference files are linked.
+    # A fresh author workspace exposes three primary and three specialist skills.
+    # Each has both its entry URI and a SKILL.md URI. Seven reference files are linked.
     files = {path.removeprefix("greenware/guide/skills/") for path in REQUIRED_WHEEL_DATA
              if path.startswith("greenware/guide/skills/")}
     entries = {path.split("/")[0] for path in files}
     expected = sorted(f"greenware://skills/{name}" for name in files | entries)
-    assert len(expected) == 14
+    assert len(expected) == 19
     assert result["skill_uris"] == expected
     assert result["read_count"] == len(expected)
     assert result["asset"] == "crate" and result["images"] >= 2

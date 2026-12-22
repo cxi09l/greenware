@@ -65,7 +65,7 @@ def skill_files(name: str) -> dict[str, str]:
     return out
 
 
-SPECIALISTS = frozenset({"greenware-rig-animate", "greenware-retopologize"})
+SPECIALISTS = frozenset({"greenware-rig-animate", "greenware-retopologize", "greenware-humanoid"})
 
 
 def list_skills(*, collection: bool = False, specialists: bool = False) -> list[SkillInfo]:

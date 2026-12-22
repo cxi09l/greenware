@@ -182,7 +182,8 @@ def server(everything: bool = False, *, collection: bool = False):
                   instructions="Greenware: author any 3D asset as code in Python. Call discover() first for "
                                "the grammar card: every signature on one page. Write programs/<name>.gw.py, "
                                "build it, inspect the sheets and measures, and revise with source() and edit(). "
-                               "Find editable programs with discover(kind='example', query='lion'). "
+                               "Find editable programs with discover(kind='example', query='lion') and read their code "
+                               "with source(program='example:gallery/lion'). "
                                "Use importers(all_helpers=True) for project helpers. See discover(ids=['api:importers']).")
     from greenware.ops.table import COLLECTION
 
