@@ -68,11 +68,11 @@ AUTHOR_LIMITS = {
     "skin": ("calls", "skin() calls per asset", "pass a list of groups that share one weighting rule"),
     "inside": ("calls", "inside() checks per asset", "pass a list of groups for a single fit check"),
     "hull_points": ("corners", "corners of a hull collision shape",
-                    "a larger hull is reduced to this many, and refused if that stands out more than "
+                    "a larger one is reduced to this many, and refused if that stands out more than "
                     "{growth_mm:g} mm for each metre of the group's longest side (never less than {least_mm:g} mm)"),
     "texture_dim": ("pixels", "width or height of one embedded texture"),
     "texture_bytes": ("bytes", "size of one embedded PNG texture"),
-    "binary_bytes": ("bytes", "size of the bundle's <asset>.parts.bin, which holds mesh() arrays and textures"),
+    "binary_bytes": ("bytes", "size of <asset>.parts.bin, which holds mesh() arrays and textures"),
     "mass_kg": ("kg", "an asset's mass, gameplay(mass_kg=...)"),
     "project_bytes": ("bytes", "a project's own data, gameplay(project=...), as JSON"),
     "scene_assets": ("assets", "distinct assets in one scene"),
@@ -125,13 +125,12 @@ def _operation_limits() -> dict[str, str]:
         "picture_size": f"one view's side: from {MIN_SIDE} to {MAX_SIDE:,} pixels, and at most "
                         f"{MAX_SHEET_PIXELS:,} pixels on one sheet",
         "picture_seconds": f"time to draw one view: {DEFAULT_TIMEOUT_S:g} s, unless GREENWARE_VIEW_CELL_TIMEOUT_S "
-                           "(or, without it, GREENWARE_VIEW_TIMEOUT_S) sets another",
+                           "(or else GREENWARE_VIEW_TIMEOUT_S) sets another",
         "levels": f"levels in asset.levels(count=...), level 0 included: from {least} to {most}",
         "value_slots": f"named value slots (TEXCOORD_1 to TEXCOORD_{SETS[-1]}): at most {2 * len(SETS)}, one of them "
                        "taken by part and two more by behaviour('wind'). Only level_slide enables TEXCOORD_4, "
                        "giving eight in total and using three for motion",
-        "engine_seconds": f"time one engine process may run in matrix: {engines}; update runs {updated} only, with "
-                          "the same times",
+        "engine_seconds": f"time one engine process may run in matrix: {engines}; update runs {updated} only",
         "discover_ids": f"entries discover gives in full for one ids request: at most {MAX_DETAIL_IDS}; the rest are "
                         "named in omitted_ids",
     }
